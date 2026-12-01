@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Global Mining Land Timeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: survey-office plain — the map is the page; controls sit at its edges.
+   IDEA: a spinning survey globe / Gall–Peters wall map with an instrument panel around it.
+   PICTURE: the full-screen globe or map; everything else floats over its margins.
+   COLOUR and TYPE: slate sea, paper land, ochre/brown mining, green reclamation; Archivo + Public Sans.
+   LAYOUT: top-centre view toggle, top-left layer ribbon, top-right ⋮ menu, right panel, bottom time bar. */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f2,#0c1013);--ink:light-dark(#17191b,#e9e7e1);--mute:light-dark(#5d6166,#9da2a6);
+--sea:light-dark(#dbe3e6,#16202a);--land:light-dark(#fbfaf7,#262d33);--edge:light-dark(#b9c1c5,#3b444b);
+--ore:#c9741c;--ore2:light-dark(#8a4a0e,#f0a34f);--rec:light-dark(#3d8a3a,#5fb257);--gain:#138a83;--loss:light-dark(#8d8f93,#80858a);
+--env:light-dark(#6a4b30,#c49a72);--rule:light-dark(#d7d5cf,#2c3237);--card:light-dark(#ffffff,#161b1f);--sel:light-dark(#f3ece2,#2a2219);
+--glass:light-dark(rgba(255,255,255,.94),rgba(22,27,31,.94));--shadow:0 4px 18px rgba(0,0,0,.14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Public Sans",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,th:focus-visible,tr:focus-visible{outline:3px solid var(--gain);outline-offset:2px}
+#stage{position:fixed;inset:0;touch-action:none}
+#map{position:absolute;inset:0;width:100%;height:100%;cursor:grab;display:block}
+#bgmap{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#map.drag{cursor:grabbing}
+.float{position:fixed;z-index:5;background:var(--glass);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow)}
+.btn{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--edge);background:var(--card);font-weight:600;cursor:pointer}
+.btn[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px}
+/* top-left: layer ribbon */
+#tlRow{position:fixed;z-index:6;top:12px;left:12px;display:flex;gap:8px;align-items:flex-start}
+#tlRow .float{position:relative}
+.xbox{border-radius:12px}
+.xhead{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:5px 12px;border:0;background:none;cursor:pointer;text-align:left;color:var(--ink);font:inherit}
+.xhead .xt{display:block;font:800 15px/1.15 Archivo,sans-serif}
+.xhead .xs{display:block;font:600 12px/1.25 "Public Sans",sans-serif;color:var(--mute);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xhead .car{font-size:15px;color:var(--mute)}
+.xbody[hidden]{display:none}
+#cmdDrop{position:absolute;top:calc(100% + 6px);left:0;z-index:12;background:var(--card);border:1px solid var(--rule);border-radius:12px;box-shadow:var(--shadow);padding:8px;width:300px}
+#cmdDrop[hidden]{display:none}
+#cmdDrop .hint{margin:6px 2px 0;font-size:11.5px;color:var(--mute)}
+#rside{position:fixed;z-index:5;top:72px;right:12px;width:340px;align-items:flex-end;max-height:calc(100vh - 220px);display:flex;flex-direction:column;gap:8px}
+#rside .float{position:relative;display:flex;flex-direction:column;min-height:0;flex:0 1 auto;overflow:hidden}
+#rside .xbody{overflow:auto;border-top:1px solid var(--rule)}
+#scopeBox{flex-shrink:0!important;max-height:62%}
+#rside .xbox{width:auto;max-width:100%}
+#rside .xbox.open{width:100%}
+#rside .xhead{min-height:38px;gap:10px}
+#rankBox{min-height:46px!important}
+#crumbs{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:600;font-size:14px;margin-bottom:6px}
+#tl h1{font:800 16px/1.1 Archivo,sans-serif;margin:0;white-space:nowrap}
+#tl h1 small{display:block;font:600 12px "Public Sans",sans-serif;color:var(--mute)}
+#ribbon{z-index:9;top:68px;left:12px;padding:8px 10px;max-width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 190px);overflow:auto}
+#ribbon .btn{font-size:12.5px;min-height:30px;padding:0 9px}
+#ribbon[hidden]{display:none}
+#cmd{font:inherit;font-size:13.5px;padding:4px;border-radius:8px;border:1px solid var(--edge);background:var(--card);color:var(--ink);width:100%}
+#cmd option{padding:3px 6px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+#ribbon .grp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+#ribbon .lab{flex-basis:100%;font:700 12px Archivo,sans-serif;color:var(--mute)}
+/* top-centre: view toggle */
+#viewToggle{top:12px;left:max(50%,calc(var(--tlw,300px) + 24px + var(--vtw,260px) / 2));transform:translateX(-50%);display:flex;padding:4px;gap:4px;border-radius:999px}
+#viewToggle button{min-height:34px;padding:0 14px;font-size:14px;border:0;border-radius:999px;background:none;font-weight:700;cursor:pointer}
+#viewToggle button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#worldShow{top:62px;left:max(50%,calc(var(--tlw,300px) + 24px + var(--vtw,260px) / 2));transform:translateX(-50%);display:flex;padding:3px;gap:3px;border-radius:999px}
+#worldShow[hidden]{display:none}
+#worldShow button{min-height:30px;padding:0 13px;border:0;border-radius:999px;background:none;font-weight:700;font-size:13px;cursor:pointer;color:var(--ink)}
+#worldShow button[aria-pressed=true]{background:var(--ore2,#9a4407);color:#fff}
+/* top-right: menu */
+#menuBtn{top:12px;right:12px;width:48px;height:48px;font-size:22px;cursor:pointer;display:grid;place-items:center}
+#menu{top:66px;right:12px;padding:6px;min-width:220px;z-index:12}
+#menu[hidden]{display:none}
+#menu a{display:block;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600}
+#menu a:hover,#menu a:focus-visible{background:var(--sel)}
+/* right panel */
+.phead{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--rule)}
+.phead .crumbs{flex:1;display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-weight:600;font-size:14px}
+.crumbs button{min-height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--edge);background:var(--card);cursor:pointer}
+.crumbs span{color:var(--mute)}
+.pbody{overflow:auto;padding:10px 12px 14px;flex:1}
+.pbody h3{font:700 15px/1.25 Archivo,sans-serif;margin:4px 0 2px}
+.unit{font-size:12.5px;color:var(--mute);margin-bottom:6px}
+.fig{position:relative;height:190px;margin-bottom:10px}
+#chartReset{position:absolute;top:0;right:0;width:22px;height:22px;border-radius:50%;border:1px solid var(--edge);background:var(--card);color:var(--ink);font-size:13px;line-height:1;cursor:pointer;padding:0;z-index:1}
+#chartReset[hidden]{display:none}
+#graphTitle .gl{display:block;border:0;background:none;padding:1px 4px;margin:0 -4px;border-radius:6px;font:inherit;text-align:left;cursor:pointer;color:inherit}
+#graphTitle .gl:hover,#graphTitle .gl.on{background:var(--rule)}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.rank{margin-bottom:14px}
+.rank .ctl{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rank .rhead{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;padding:6px 0;text-align:left;cursor:pointer;color:var(--ink)}
+.rank .rhead h3{margin:0}
+.rank .rhead .car{font-size:14px;color:var(--mute)}
+.rank .rhead small{display:block;font:600 12px "Public Sans",sans-serif;color:var(--mute)}
+.rank .ctl button,.rank .more{min-height:32px;padding:0 10px;border-radius:6px;border:1px solid var(--edge);background:var(--card);font-weight:600;font-size:13px;cursor:pointer}
+.rank .more{width:100%;margin-top:6px}
+.rank ol{list-style:none;margin:0;padding:0}
+.rank .row{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:6px;align-items:center;width:100%;min-height:34px;padding:3px 6px;background:none;border:0;border-bottom:1px solid var(--rule);text-align:left;cursor:pointer;font-size:14px}
+.rank .row:hover{background:var(--sel)}
+.rank .rk{color:var(--mute);font-variant-numeric:tabular-nums}
+.rank .v{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px}
+.rank .pin{border:2px solid var(--ink);border-radius:8px;margin:4px 0 8px}.rank .pin .row{border-bottom:0;font-weight:700}
+/* zoom + legend */
+#zoom{left:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px;border-radius:10px}
+#zoom button{width:26px;height:26px;border-radius:6px;border:1px solid var(--edge);background:var(--card);cursor:pointer;font-size:14px;line-height:1;padding:0}
+#zslider{writing-mode:vertical-lr;direction:rtl;width:26px;height:140px;margin:2px 0;accent-color:var(--ink);cursor:pointer}
+#zslider::-webkit-slider-runnable-track{width:3px}
+#zslider::-moz-range-track{width:3px}
+#center{right:12px;bottom:96px;display:flex;align-items:center;gap:7px;height:42px;padding:0 14px;border-radius:21px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
+#center svg{width:16px;height:16px}
+#legend{left:12px;bottom:96px;max-width:min(400px,calc(100vw - 380px));padding:5px 10px;font-size:11.5px;color:var(--mute)}
+#keyBtn{border:0;background:none;padding:2px 0;font:700 12px Archivo,sans-serif;color:var(--ink);cursor:pointer}
+#keyBody{margin-top:3px}
+#keyBody[hidden]{display:none}
+#legend .l{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#status{margin-top:3px;color:var(--ink)}
+/* bottom time bar */
+#timebar{left:12px;right:12px;bottom:12px;display:flex;align-items:center;gap:12px;padding:10px 14px}
+#timebar .step{width:34px;height:34px;border-radius:50%;border:1px solid var(--edge);background:var(--card);color:var(--ink);font-size:12px;cursor:pointer;padding:0}
+#play{min-width:44px;height:44px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:16px;cursor:pointer}
+#now{font:800 22px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:6.6em}
+#now small{display:block;font:600 11.5px "Public Sans",sans-serif;color:var(--mute);margin-top:3px}
+.track{flex:1;display:flex;flex-direction:column;gap:2px}
+#per{width:100%;accent-color:var(--ore);height:28px;margin:0}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);padding:0 6px}
+#speed{min-height:40px;border-radius:8px;border:1px solid var(--edge);background:var(--card);padding:0 8px;font-weight:600}
+.tip{position:fixed;z-index:30;pointer-events:none;background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:8px 10px;font-size:12.5px;line-height:1.4;box-shadow:var(--shadow);width:max-content;max-width:min(460px,calc(100vw - 16px));overflow-wrap:anywhere;box-sizing:border-box;display:none}
+.tip b{font-family:Archivo,sans-serif}.tip table{border-collapse:collapse;width:100%}.tip td{padding:0 10px 0 0;white-space:normal;vertical-align:top;min-width:9em}.tip td+td{white-space:nowrap;min-width:0}.tip td[colspan]{white-space:normal}.tip td+td{text-align:right;font-variant-numeric:tabular-nums}.tip tr.h td{padding-top:4px;font-weight:600}
+.loading{left:50%;top:70px;transform:translateX(-50%);padding:6px 14px;font-size:13px}
+/* pages */
+#page{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none}
+#page.on{display:block}
+body.tablepage #timebar{z-index:25}
+body.tablepage #page .wrap{padding-bottom:120px;max-width:none}
+body.tablepage #page .scroll{max-height:none}
+#tbl{width:100%}
+#tmore{display:flex;gap:10px;margin-top:10px}
+#tmore button{font:600 14px "Public Sans",sans-serif;min-height:40px;padding:0 16px;border:1px solid var(--edge);border-radius:8px;background:var(--card);color:var(--ink);cursor:pointer}
+#page .wrap{max-width:1000px;margin:0 auto;padding:28px max(5vw,16px) 60px}
+#page h2{font:800 clamp(26px,4vw,38px)/1.1 Archivo,sans-serif;margin:8px 0 16px}
+#page h3{font:700 17px/1.3 Archivo,sans-serif;margin:0 0 6px}
+#page .close{position:sticky;top:12px;float:right;width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:var(--card);font-size:20px;cursor:pointer}
+#page section{display:none}#page section.on{display:block}
+#page a{color:var(--ore2)}
+.eds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:10px 0 22px}
+.ed{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.ed b{display:block;font:700 13px Archivo,sans-serif;color:var(--mute)}
+.ed .big{font:800 28px/1.1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}.ed .big small{font-size:14px;color:var(--mute)}
+.ed p{margin:4px 0 0;font-size:14px;color:var(--mute)}
+.diffs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.diffs article{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.diffs ul{margin:6px 0 0;padding-left:18px}.diffs li{margin-bottom:5px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px}
+.notes p,.guide p{margin:0 0 12px;max-width:72ch}
+.guide{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:16px 18px;margin-bottom:14px}
+.tbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tbar input{font:16px "Public Sans",sans-serif;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:8px;background:var(--card);color:var(--ink);flex:1 1 240px;max-width:360px}
+.status{font-size:14px;color:var(--mute)}
+.scroll{overflow:auto;border:1px solid var(--rule);border-radius:10px;background:var(--card);max-height:70vh}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px 12px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left;white-space:normal;min-width:150px}
+td small{display:block;color:var(--mute);font-size:12.5px}
+th{position:sticky;top:0;background:var(--card);font:700 13px Archivo,sans-serif;color:var(--mute);cursor:pointer}
+th[aria-sort=descending]::after{content:" ↓"}th[aria-sort=ascending]::after{content:" ↑"}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--sel)}.neg{color:var(--loss)}
+@media(max-width:820px){
+  #rside{left:auto;width:min(340px,calc(100vw - 24px));top:auto;bottom:148px;max-height:46vh}
+  .xhead .xs{max-width:150px}
+  #legend{display:none}
+  #viewToggle button{padding:0 12px}
+  #now{min-width:5em;font-size:18px}
+  .ticks{display:none}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="bgmap" aria-hidden="true"></canvas><canvas id="map" aria-label="Interactive globe or map of mining land"></canvas></div>
+
+<div id="tlRow">
+ <div class="float xbox" id="tl"><button class="xhead" id="ribbonBtn" aria-expanded="false" aria-controls="ribbon"><span><span class="xt">Map layers</span><span class="xs">layer · circle size · count by</span></span><span class="car" aria-hidden="true">˅</span></button></div>
+ <div class="float xbox" id="cmdBox"><button class="xhead" id="cmdBtn" aria-expanded="false" aria-controls="cmdDrop"><span><span class="xt">Commodity</span><span class="xs" id="cmdNow">All mines</span></span><span class="car" aria-hidden="true">˅</span></button>
+  <div id="cmdDrop" hidden><select id="cmd" size="14" aria-label="Commodity"><option value="-1">All mines</option></select><p class="hint" id="cmdScope">All commodities, world · Maus 2026 method</p></div></div>
+</div>
+<div class="float" id="ribbon" hidden>
+ <div class="grp" role="group" aria-label="Map layer">
+  <span class="lab">Map layer: what the mines and circles show</span>
+  <button class="btn" data-l="xg"><i style="background:#9a4407"></i>Footprint growth (30 m)</button>
+  <button class="btn" data-l="xd"><i style="background:var(--ore)"></i>Disturbance in period</button>
+  <button class="btn" data-l="xr"><i style="background:var(--rec)"></i>Reclamation in period</button>
+  <button class="btn" data-l="xa"><i style="background:var(--env)"></i>Xu extent 1985–2022</button>
+  <button class="btn" data-l="v1"><i style="background:var(--ore)"></i>Maus 2020</button>
+  <button class="btn" data-l="v2"><i style="background:var(--ore)"></i>Maus 2022</button>
+  <button class="btn" data-l="dv"><i style="background:var(--gain)"></i>Maus 2022 − 2020</button>
+ </div>
+ <div class="grp" role="group" aria-label="Background">
+  <span class="lab">Background: plain map, terrain, satellite or night-time imagery</span>
+  <button class="btn" data-bg="none">Plain</button>
+  <button class="btn" data-bg="ter">Terrain</button>
+  <button class="btn" data-bg="sat">Satellite</button>
+  <button class="btn" data-bg="way" title="Esri World Imagery as it was at the end of the selected year (2014 onward)">Satellite, selected year</button>
+  <button class="btn" data-bg="night">Night lights</button>
+ </div>
+ <div class="grp" role="group" aria-label="Overlay">
+  <span class="lab">Overlay on the background</span>
+  <button class="btn" id="ovForest" aria-pressed="false" title="Hansen et al. Global Forest Change: tree cover lost 2001–2024">Forest loss 2001–2024</button>
+ </div>
+ <div class="grp" role="group" aria-label="Circle size">
+  <span class="lab">Circle size: how country and state circles are scaled</span>
+  <button class="btn" data-cm="share">Share of total</button>
+  <button class="btn" data-cm="land">Per km² of land</button>
+  <button class="btn" data-cm="pop">Per person</button>
+ </div>
+ <div class="grp" role="group" aria-label="Measure" style="margin-bottom:0">
+  <span class="lab">Count mines by: km² of mine land or number of mines</span>
+  <button class="btn" data-m="area">Mined area (km²)</button>
+  <button class="btn" data-m="count">Number of mines</button>
+ </div>
+</div>
+
+<div class="float" id="viewToggle" role="group" aria-label="View">
+ <button data-v="globe" aria-pressed="true">Globe</button>
+ <button data-v="flat" aria-pressed="false">Gall–Peters map</button>
+</div>
+
+<div class="float" id="worldShow" role="group" aria-label="World view shows" hidden><button data-ws="circles" aria-pressed="true" id="wsAgg">Per country</button><button data-ws="mines" aria-pressed="false">All mines</button></div>
+<button class="float" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu">⋮</button>
+<nav class="float" id="menu" hidden>
+ <a href="#about">About the three datasets</a>
+ <a href="#differences">Differences between datasets</a>
+ <a href="#datasets">Sources, versions and citations</a>
+ <a href="#table">Country table: figures by country</a>
+ <a href="#methods">Methods and how to read the map</a>
+</nav>
+
+<div id="rside">
+ <section class="float xbox" id="scopeBox" aria-label="Scope">
+  <button class="xhead" id="scopeBtn" aria-expanded="false" aria-controls="scopeBody"><span class="xt" id="scopeNow">World</span><span class="car" aria-hidden="true">˅</span></button>
+  <div class="xbody pbody" id="scopeBody" hidden>
+   <nav class="crumbs" id="crumbs"></nav>
+   <div id="graphBox" hidden>
+    <h3 id="graphTitle"></h3>
+    <div class="unit">Mine area, km²: land inside the Xu et al. outlines that is mine-like (GLC_FCS30D, 30 m) and has not returned to vegetation</div>
+    <div class="fig" id="fig"><svg id="chart" role="img" aria-label="Mine area over time"></svg><button id="chartReset" hidden aria-label="Show all lines" title="Show all lines">×</button></div>
+   </div>
+  </div>
+ </section>
+ <section class="float xbox" id="rankBox" aria-label="Rankings">
+  <button class="xhead" id="rankBtn" aria-expanded="false" aria-controls="rankBody"><span class="xt">Rankings</span><span id="rankNow" hidden></span><span class="car" aria-hidden="true">˅</span></button>
+  <div class="xbody pbody" id="rankBody" hidden>
+   <section class="rank" id="klist" hidden></section>
+   <section class="rank" id="clist"></section>
+   <section class="rank" id="rlist" hidden></section>
+  </div>
+ </section>
+</div>
+
+<button class="float" id="center" aria-label="Center the view" title="Center: the world, the selected country, or the selected region"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Center</button>
+<div class="float" id="zoom"><button id="zin" aria-label="Zoom in">+</button><input type="range" id="zslider" min="0" max="1000" value="0" aria-label="Zoom" aria-orientation="vertical"><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view" title="Reset view">⟲</button></div>
+<div class="float" id="legend"><button id="keyBtn" aria-expanded="false" aria-controls="keyBody">Key <span aria-hidden="true">˅</span></button><div id="keyBody" hidden><div class="l" id="legendItems"></div><div id="status">Loading data…</div><div id="bgCredit" hidden></div></div></div>
+<div class="float loading" id="loading" hidden>Loading polygons…</div>
+
+<div class="float" id="timebar">
+ <button class="step" id="back" aria-label="Previous year" title="Previous year">⏮</button><button id="play" aria-label="Play" aria-pressed="false">▶</button><button class="step" id="fwd" aria-label="Next year" title="Next year">⏭</button>
+ <select id="speed" aria-label="Playback speed"><option value="2">0.5×</option><option value="1" selected>1×</option><option value="0.5">2×</option><option value="0.25">4×</option></select>
+ <div id="now">—</div>
+ <div class="track"><input type="range" id="per" min="0" max="24" value="24" aria-label="Time period"><div class="ticks"><span>1985–90</span><span>1995</span><span>2000</span><span>2005</span><span>2010</span><span>2015</span><span>2022</span></div></div>
+</div>
+<div class="tip" id="tip"></div>
+
+<div id="page" role="dialog" aria-modal="true" aria-label="Information">
+ <div class="wrap">
+  <button class="close" id="pageClose" aria-label="Close and return to the map">×</button>
+  <section data-p="about"><h2>About the three datasets</h2><div class="notes">
+<div>
+<p><b>Xu et al. 2026.</b> Xu, S., Zhou, J., Wang, K., Giljum, S., Maus, V., Werner, T.T., Tang, L., Guo, J. &amp; Xiao, W. (2026). Global surface mining and land reclamation of time series from 1985–2022. <i>Earth System Science Data</i> 18, 6293–6320. <a href="https://doi.org/10.5194/essd-18-6293-2026">doi:10.5194/essd-18-6293-2026</a>. Dataset version 3: <a href="https://zenodo.org/records/22922125">Zenodo 22922125</a>, CC BY 4.0. Disturbance = area moving from cropland or vegetation to mine-related land cover; reclamation = the reverse (a land-cover signal, not field-confirmed restoration). Annual from 2001, 5-year steps before; from GLC_FCS30D at 30 m. The dataset has no commodity field.</p>
+<p><b>Maus et al. 2020.</b> A global-scale data set of mining areas. <i>Scientific Data</i> 7, 289. <a href="https://doi.org/10.1594/PANGAEA.910894">PANGAEA.910894</a>. Sentinel-2 cloudless 2017 and 2018 imagery.</p>
+<p><b>Maus et al. 2022.</b> An update on global mining land use. <i>Scientific Data</i> 9, 433. <a href="https://doi.org/10.1594/PANGAEA.942325">PANGAEA.942325</a>. 2019 Sentinel-2 cloudless imagery, within 10 km of 34,820 S&amp;P mining coordinates. Both Maus sets CC BY-SA 4.0.</p>
+</div>
+<div>
+<p><b>How the cells were made.</b> Each polygon is put in one 0.5° × 0.5° cell: Maus polygons by a point inside the polygon, Xu polygons by the centroid given in their table. Areas are the datasets' own fields (Maus <code>AREA</code>; Xu <code>area_km2_source</code> and the period columns). A cell's country is the one with the most mapped area in it. Country totals are summed by polygon and match the authors' per-country tables (Maus CSVs; Xu Table A1).</p>
+<p><b>Countries.</b> Xu country names were matched to Maus ISO codes through the Maus polygon each Xu polygon overlaps most; territories and countries absent from Maus were coded by hand (listed above).</p>
+<p><b>Timeline.</b> Xu values are period totals as published. The Maus editions are single snapshots placed at their imagery dates; nothing is filled in between them.</p>
+</div>
+</div><footer class="status">Basemap: Natural Earth via world-atlas. Built with d3, d3-geo-projection and topojson-client (licences in vendor/). Land cover: GLC_FCS30D (Zhang et al. 2024) read from OpenLandMap. Data: Xu et al. 2026 (CC BY 4.0); Maus et al. 2020 and 2022 (CC BY-SA 4.0).</footer></section>
+  <section data-p="differences"><h2>Differences between the datasets</h2><div class="diffs">
+<article><h3>Totals and how the sets relate</h3><ul>
+<li>Xu et al. 2026 built their polygons from Maus et al. 2022 (101,583 km²) plus Tang &amp; Werner 2023, then removed stable green areas: 82,552 km² in 74,726 polygons.</li>
+<li>69,150 km² of Xu extent overlaps Maus 2022 polygons; 2,203 of the 44,929 Maus 2022 polygons touch no Xu polygon.</li>
+<li>Xu extent is larger than Maus 2022 in 37 countries, e.g. Israel 417 vs 55 km², Ukraine 1,201 vs 877 km², China 11,542 vs 10,365 km².</li>
+</ul></article>
+<article><h3>Country coverage and naming</h3><ul>
+<li>In Xu only (no Maus 2022 polygons): Bhutan, Croatia, Estonia, Lebanon, Puerto Rico, Syria, plus Kosovo, French Guiana, Taiwan and South Sudan, which Maus files under Serbia, France, China and Sudan.</li>
+<li>In Maus 2022 only: Svalbard and Jan Mayen.</li>
+<li>Xu lists Alaska separately from the United States (96 polygons, 77.7 km²); here it is counted under the United States.</li>
+<li>22 Xu polygons are assigned to a different country than the Maus polygon they overlap most (69 km²), all along borders, e.g. Argentina/Chile, Tajikistan/Uzbekistan, Zambia/DR Congo.</li>
+</ul></article>
+<article><h3>Within the Xu et al. 2026 release</h3><ul>
+<li>For 17,034 polygons the disturbance summed over all periods exceeds the polygon's area. The README says period sums count area repeatedly and are not unique area.</li>
+<li>10,389 of the 14,546 polygons with status “closed” have disturbance recorded in 2022. Status comes from 2019–2023 trends; disturbance from land-cover change.</li>
+<li>2 polygons list a smaller pre-erasure area (Hectare) than post-erasure area (Ha_erased).</li>
+<li>Paper: Tang &amp; Werner input given as 65,585 km² in the text but 65,530 km² in the Fig. 2 caption; text says 165% of Maus 2022's polygon count, the counts give 166%.</li>
+<li>Zenodo version 2 lists 74,780 polygons and 83,155 km²; version 3 (used here) lists 74,726 and 82,552.</li>
+</ul></article>
+</div></section>
+  <section data-p="datasets"><h2>Sources, versions and citations</h2><div class="eds">
+ <div class="ed"><b>Xu et al. 2026 · 1985–2022</b><div class="big">82,552 <small>km² extent</small></div><p>74,726 polygons · 155 countries and regions</p></div>
+ <div class="ed"><b>Xu et al. 2026 · all periods summed</b><div class="big">40,596 <small>km² disturbance</small></div><p>29,285 km² reclamation (land-cover based)</p></div>
+ <div class="ed"><b>Maus et al. 2020 · imagery 2017–2018</b><div class="big">57,278 <small>km²</small></div><p>21,060 polygons · 121 countries</p></div>
+ <div class="ed"><b>Maus et al. 2022 · imagery 2019</b><div class="big">101,583 <small>km²</small></div><p>44,929 polygons · 145 countries</p></div>
+</div>
+   <div class="guide"><h3>GLC_FCS30D (used for the footprint growth layer)</h3><p>Zhang, X. et al. (2024). GLC_FCS30D: the first global 30-m land-cover dynamic monitoring product with a fine classification system for the period from 1985 to 2022. <i>Earth System Science Data</i> 16, 1353–1381. <a href="https://doi.org/10.5281/zenodo.8239305">Zenodo 8239305</a>. 35 land-cover classes at 30 m; maps for 1985, 1990, 1995 and every year 2000–2022. Read here from the cloud-optimised copies hosted by OpenLandMap.</p></div>
+  </section>
+  <section data-p="table"><h2>Country table: figures by country</h2><div class="tbar"><input id="q" type="search" placeholder="Filter countries" aria-label="Filter countries"><span class="status" id="tcount"></span></div>
+<div class="scroll"><table id="tbl">
+<thead><tr><th data-k="n">Country</th><th data-k="a1">Maus 2020 km²</th><th data-k="a2">Maus 2022 km²</th><th data-k="ax" aria-sort="descending">Xu extent km²</th><th data-k="fx">Xu polygons</th><th data-k="pd" id="thd">Xu disturbance</th><th data-k="pr" id="thr">Xu reclamation</th></tr></thead>
+<tbody></tbody></table></div><div id="tmore"></div>
+<p class="status">The two right-hand columns follow the period picked on the timeline. Click a row to open that country on the map and the chart; click it again to go back to the world. Where Xu et al. name a country differently, their name is shown under it.</p><p class="status">Click a row to open that country on the map.</p></section>
+  <section data-p="methods"><h2>Methods and how to read the map</h2>
+   <div class="guide"><h3>Moving around</h3><p>Switch between the spinning globe and the flat Gall–Peters (equal-area) map with the toggle at the top. Drag to spin or pan; zoom with the scroll wheel, the slider on the left or its + / − buttons. Open the layers, circle size and commodity filter with ˅ at the top left. Play the years with the bar at the bottom, step one year back or forward with the buttons beside play, and pick a speed. A quick click selects a country, a state or a single mine; pressing and holding pauses playback until you let go, without selecting anything. A selected mine is zoomed to and outlined, its number appears in the path at the top of the panel, and Center returns to it. Esc steps back from a mine to its region or country, then to the world. The Key at the bottom left and the rankings in the panel open and close with a click.</p></div>
+   <div class="guide"><h3>Three levels</h3><p><b>World:</b> one circle per country. <b>Country:</b> each mine is drawn with its exact Xu et al. outline. China, Russia, the United States, Australia, Indonesia, Brazil and Canada first open with one circle per state or province, sized against the national figure; pick one to see its mines. <b>State, province or region:</b> exact outlines for that area. The Center button (bottom right) brings the selected region, the selected country or, with nothing selected, the whole globe or map back into view.</p></div>
+   <div class="guide"><h3>Circle size</h3><p>Circles count Xu et al. mines with any footprint by the end of the selected period ("Number of mines"), or the km² of that footprint ("Mined area"). Pick how they are scaled in the layer ribbon: <b>Share of total</b>: the country's share of the world figure (inside a large country, a state's share of the national figure). <b>Per km² of land</b>: the figure divided by the land area of the country or state (Natural Earth outlines, equal-area projection). <b>Per person</b>: the figure divided by the population in the selected year. Circle area is proportional to the value, with no log scale; the largest value in view gets the largest circle, and circles are never drawn smaller than 2 px in radius. Colour follows the map layer. With a commodity selected, circles use that commodity's mines only, and a switch under the Globe / Gall–Peters toggle offers <b>Per country</b> (circles; <b>Per state</b> inside China, Russia, the United States, Australia, Indonesia, Brazil and Canada) or <b>All mines</b>: one dot per mine of that commodity with footprint by the selected year, at the centre of its Xu outline. Clicking a dot opens that mine.</p></div>
+   <div class="guide"><h3>Background imagery</h3><p>Under Map layers → Background. <b>Satellite</b>: Esri World Imagery (Esri, Maxar, Earthstar Geographics), sharp to about 0.5 m. <b>Satellite, selected year</b>: Esri World Imagery Wayback, the last release of the selected year (releases start in 2014; earlier years show December 2014). <b>Terrain</b>: Esri World Terrain Base. <b>Night lights</b>: NASA Black Marble 2016 (VIIRS) for 2014 onward and NASA City Lights 2012 before, from NASA GIBS. <b>Forest loss 2001–2024</b> (overlay): Hansen et al., Global Forest Change v1.12, tree-cover loss in red. These stream live from the providers and are reprojected pixel by pixel onto the globe or the Gall–Peters map. Pages hosted on claude.ai cannot load images from other websites, so there the page falls back to imagery stored with it: NASA Blue Marble Next Generation (satellite), Natural Earth shaded relief (terrain) and NASA Black Marble 2016 (night), as a 4096 × 2048 world image and 60° × 50° tiles at 1 arc-minute (about 1.85 km per pixel). The selected-year imagery and the forest-loss overlay need live tiles.</p></div>
+   <div class="guide"><h3>Population</h3><p>Countries: World Bank total population (SP.POP.TOTL), for the end year of each period (1985–90 uses 1990). Taiwan, Western Sahara, French Guiana and Svalbard have no World Bank series; GHS-POP is used for them. States and provinces: GHS-POP R2023A (European Commission JRC, 30 arc-second grids for 1985–2025 every 5 years) summed over each Natural Earth state or province, interpolated linearly between the 5-year grids, then scaled so the states of a country add up to its World Bank total.</p></div>
+   <div class="guide"><h3>Commodities (Maus 2026 method)</h3><p>Maus, V. (2026). A data-driven approach to mapping global commodity-specific mining land-use. <i>Journal of Cleaner Production</i> 540, 147437. <a href="https://doi.org/10.1016/j.jclepro.2025.147437">doi:10.1016/j.jclepro.2025.147437</a>. The article links mine inventories (points with commodities) to mine land-use polygons by single-linkage hierarchical clustering, with a distance threshold of 1–20 km chosen separately for each group of nearby features to keep unassigned area and multi-commodity clusters low. Its polygon-level result was not published (it uses licensed S&amp;P data); the public release is a 0.5° grid of km² by commodity. Here the article's own code (<a href="https://github.com/vwmaus/mining-spatial-data-integration">github.com/vwmaus/mining-spatial-data-integration</a>) was run on the 74,726 Xu et al. polygons with the open inventories it uses: Jasansky et al. (2022) open mine production database and Dethier et al. (2023) artisanal mining sites. S&amp;P is licensed and the Global Energy Monitor coal tracker file it downloads is no longer online. <b>17,384</b> polygons got commodities this way ("mine-level link"). For the other polygons, every commodity with mine area in the polygon's 0.5° cell of the article's data release (material_areas_km2-20251227, MINE-THE-GAP) is used ("0.5° grid cell"): <b>46,121</b> polygons. <b>11,221</b> polygons (8,351 km² of Xu extent) have no commodity from either source. A mine with several commodities counts in full under each, so commodity totals add up to more than the world total. The grid fallback can tag a mine with commodities mined nearby rather than at that mine. Largest by number of mines: Gold (26,365 mines), Coal (25,184 mines), Copper (14,951 mines), Silver (13,971 mines), Iron (11,236 mines), Zinc (8,193 mines). The polygon hover box shows each mine's commodities and which method gave them. The Maus 2020/2022 layers carry no commodity and are switched off while a commodity is selected.</p></div>
+   <div class="guide"><h3>Footprint growth (30 m)</h3><p>Each 30 m pixel inside a mine outline is coloured by the first year it changed from vegetation or cropland to mine-like cover (bare, impervious, water, flooded flat, saline, salt marsh or tidal flat), following Xu et al.'s own Earth Engine rule on GLC_FCS30D. Pixels already mine-like in the first map show as "by 1985" (not the year they opened). Grey pixels have not been disturbed by the selected year, or never were. Before 2000 the maps are 5-year steps, so early timing is coarse. The footprint is cumulative: later reclamation is not removed. Only mines in the Xu et al. dataset (outlines as of about 2020) are covered; mines that opened and closed earlier are absent. Outlines are fixed: Xu et al. publish one 1985–2022 boundary per mine.</p></div>
+   <div class="guide"><h3>Rankings and the line graph</h3><p>Countries and regions are ranked by net change in the selected period: Xu et al.'s disturbance minus their reclamation, in km². With "Number of mines" selected, the ranking uses the number of mines with disturbance minus the number with reclamation in that period. A year-by-year record of whole mines opening and closing is not available: Maus et al.'s active/inactive labels come from S&amp;P's proprietary mine database at a single point in time. </p></div>
+   <div class="guide"><h3>Line graph: mine area</h3><p>Each line is the area of mine land at each date, in km², for the world or country, the selected state or region and the selected mine. It is computed from GLC_FCS30D with the same pixel rule as the footprint layer, plus reclamation: a 30 m pixel inside a Xu et al. outline counts as mine area from the first date it is mine-like (in 1985: mine-like at all; later: mine-like after being vegetation at the previous date) until a date when it is vegetation again, and counts again if it is later re-disturbed. Pixel area follows latitude. The line cannot go below zero; zero means none of the land inside the outlines is mine-like by this rule. Land that was bare or water before mining and is never vegetated (deserts, for example) counts from 1985 and stays counted. The first three points are 1990, 1995 and 2000 (5-year maps). This replaces an earlier line that added up Xu et al.'s period disturbance minus reclamation: those are flows with no 1985 starting area, so reclaiming land mined before 1985 took that running total below zero for 7,741 mines.</p></div>
+  </section>
+ </div>
+</div>
+
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/d3-geo-projection.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=1)=>(+x).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sig=x=>{const a=Math.abs(x);if(!a)return '0';if(a>=100)return fmt(x,0);if(a>=10)return fmt(x,1);if(a>=1)return fmt(x,2);return (+x).toPrecision(2)};
+const sgn=(x,f)=>(x>0?'+':x<0?'−':'')+f(Math.abs(x));
+const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
+const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+const cv=$('map'),ctx=cv.getContext('2d'),tip=$('tip'),svg=$('chart'),fig=$('fig');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const RAD=180/Math.PI;
+
+/* ---------- state ---------- */
+let W=0,H=0,dpr=1,cells=[],ctry={},R=.5,PER=[],G=null,N2I={},CL=[],land=null,landF=[],borders=null,graticule=d3.geoGraticule10();
+let cmd=-1,KD=null,cmode='share',COM=[],wshow='circles',PTS=null,dots=[];
+let layer='xg',measure='area',per=24,view='globe',lam=10,phi=15,zk=1,hover=null,hoverReg=null,maxL={};
+let cOpen=true,rOpen=true,selPoly=null;
+let mode='world',selIso=null,cfile=null,selReg=null,poly=null,cpoly=null,reqId=0,cShow=10,rShow=10,kShow=10;
+let proj=null,baseScale=1,path=null;
+const cache=new Map();
+const LBL={xg:'Footprint growth (first disturbed, 30 m)',xd:'Disturbance in period',xr:'Reclamation in period',xa:'Xu extent 1985–2022',v1:'Maus 2020 (imagery 2017–2018)',v2:'Maus 2022 (imagery 2019)',dv:'Maus 2022 − Maus 2020'};
+const PERIODIC=new Set(['xg','xd','xr']);
+const TR={i:'increasing',d:'decreasing',n:'no trend'},ST={'1':'active','0':'stable','-1':'closed'};
+const YR=[1985,1990,1995];for(let y=2000;y<=2022;y++)YR.push(y);
+const GPAL=d3.scaleLinear().domain([1985,1994.25,2003.5,2012.75,2022]).range(['#fde9cf','#f6b26b','#d9731a','#9a4407','#4a1e02']);
+const STEPC=YR.map(y=>{const c=d3.rgb(GPAL(y));return [c.r,c.g,c.b]});
+
+/* ---------- values ---------- */
+// commodity filter: S(s) returns the commodity's figures for a country, region or the world (Maus layers have no commodity: 0)
+const Z25=Array(25).fill(0),ZS={s:Z25,ax:0,fx:0,g:Z25,gn:Z25,d:Z25,r:Z25,nd:Z25,nr:Z25,a1:0,f1:0,a2:0,f2:0};
+const S=s=>{if(cmd<0||!KD||!s)return s;const v=s.k!==undefined?(KD.regions[selIso]||{})[s.k]:s.iso?KD.countries[s.iso]:KD.global;return Object.assign({},s,ZS,v||{},{a1:0,f1:0,a2:0,f2:0})};
+const cmdName=()=>cmd<0?'':COM[cmd].n;
+const sval=s=>{s=S(s);const A=measure==='area';switch(layer){
+  case 'xg':return A?(s.g?s.g[per]:0):(s.gn?s.gn[per]:0);
+  case 'xd':return A?s.d[per]:s.nd[per];case 'xr':return A?s.r[per]:s.nr[per];case 'xa':return A?s.ax:s.fx;
+  case 'v1':return A?s.a1:s.f1;case 'v2':return A?s.a2:s.f2;default:return A?s.a2-s.a1:s.f2-s.f1}};
+const cellVal=c=>{const A=measure==='area';switch(layer){
+  case 'xg':return A?(c.g?c.g[per]:0):(c.gn?c.gn[per]:0);
+  case 'xd':return A?(c.d?c.d[per]:0):(c.nd?c.nd[per]:0);case 'xr':return A?(c.r?c.r[per]:0):(c.nr?c.nr[per]:0);
+  case 'xa':return A?c.ax:c.fx;case 'v1':return A?c.a1:c.f1;case 'v2':return A?c.a2:c.f2;default:return A?c.a2-c.a1:c.f2-c.f1}};
+// ranking: net change in the selected period = disturbance − reclamation (km², or mines with each)
+const net=s=>{s=S(s);return measure==='area'?(s.d[per]-s.r[per]):(s.nd[per]-s.nr[per])};
+const fmtNet=v=>measure==='area'?sgn(v,x=>sig(x))+' km²':sgn(v,x=>fmt(x,0));
+const fmtV=v=>measure==='area'?sig(v)+' km²':`${fmt(v,0)} ${Math.abs(v)===1?'mine':'mines'}`;
+const colr=v=>layer==='xd'?css('--ore'):layer==='xr'?css('--rec'):layer==='xa'?css('--env'):layer==='dv'?(v>0?css('--gain'):css('--loss')):layer==='xg'?'#b85f13':css('--ore');
+
+/* ---------- geometry ---------- */
+const decode=g=>g.map(p=>p.map(r=>{const n=r.length/2,a=new Float64Array(r.length);let x=0,y=0;for(let i=0;i<n;i++){x+=r[2*i];y+=r[2*i+1];a[2*i]=x/1e5;a[2*i+1]=y/1e5}return a}));
+const llbox=g=>{let x0=1/0,y0=1/0,x1=-1/0,y1=-1/0;for(const p of g)for(const r of p)for(let i=0;i<r.length;i+=2){const x=r[i],y=r[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return [x0,y0,x1,y1]};
+const sparse=a=>{const o=new Float64Array(25);for(const [i,v] of a)o[i]=v;return o};
+const mk=o=>{o.bb=llbox(o.g);o.c=[(o.bb[0]+o.bb[2])/2,(o.bb[1]+o.bb[3])/2];return o};
+const prepPolys=f=>({
+  xu:f.xu.map(r=>mk({id:r[0],a:r[1],st:r[2],tr:r[3],d:sparse(r[4]),r:sparse(r[5]),cn:r[6],k:r[7],g:decode(r[8]),cm:r[9]||[],cmm:r[10]||'',s:r[11]||null})),
+  m1:f.m1.map(r=>mk({a:r[0],k:r[1],g:decode(r[2])})),m2:f.m2.map(r=>mk({a:r[0],k:r[1],g:decode(r[2])}))});
+// GeoJSON rings must repeat their first vertex (d3 drops the last vertex of a ring as the closing duplicate),
+// and d3 wants exterior rings clockwise: a ring set whose spherical area exceeds a hemisphere is reversed.
+const geoOf=g=>{const coordinates=g.map(p=>{let rs=p.map(r=>{const a=[];for(let i=0;i<r.length;i+=2)a.push([r[i],r[i+1]]);if(a.length&&(a[0][0]!==a[a.length-1][0]||a[0][1]!==a[a.length-1][1]))a.push(a[0].slice());return a});
+  if(rs.length&&d3.geoArea({type:'Polygon',coordinates:rs})>2*Math.PI)rs=rs.map(r=>r.slice().reverse());return rs});return {type:'MultiPolygon',coordinates}};
+const inRing=(r,x,y)=>{let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){const xi=r[i],yi=r[i+1],xj=r[j],yj=r[j+1];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c};
+const inPoly=(g,x,y)=>{for(const p of g){if(!inRing(p[0],x,y))continue;let hole=false;for(let k=1;k<p.length;k++)if(inRing(p[k],x,y)){hole=true;break}if(!hole)return true}return false};
+
+/* ---------- growth pixels ---------- */
+const GROW={};
+const addGrowth=d=>{if(!d)return;for(const [id,v] of Object.entries(d))if(!GROW[id])GROW[id]={w0:+v[0],n0:+v[1],w:+v[2],h:+v[3],png:String(v[4]),cum:v[5].map(Number),ins:+v[6]}};
+const decodeGrowth=o=>new Promise(res=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=o.w;c.height=o.h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);const d=x.getImageData(0,0,o.w,o.h).data,s=new Uint8Array(o.w*o.h);
+  for(let i=0;i<s.length;i++)s[i]=d[i*4];o.steps=s;o.cv=c;res()};im.onerror=()=>res();im.src='data:image/png;base64,'+o.png});
+const growthImage=o=>{
+  if(!o.steps){if(!o.loading)o.loading=decodeGrowth(o).then(schedule);return null}
+  if(o.per===per)return o.cv;
+  const x=o.cv.getContext('2d'),id=x.createImageData(o.w,o.h),d=id.data,s=o.steps,lim=per+2;   // period p ends at map date YR[p+1]
+  for(let i=0;i<s.length;i++){const v=s[i];if(v===255)continue;const j=i*4;
+    if(v>=1&&v<=lim){const c=STEPC[v-1];d[j]=c[0];d[j+1]=c[1];d[j+2]=c[2];d[j+3]=255}else{d[j]=205;d[j+1]=205;d[j+2]=205;d[j+3]=150}}
+  x.putImageData(id,0,0);o.per=per;return o.cv};
+
+/* ---------- projection ---------- */
+const makeProj=()=>{
+  if(view==='globe'){proj=d3.geoOrthographic().clipAngle(90).precision(.3);baseScale=Math.min(W,H)*.42;proj.translate([W/2,H/2]).rotate([-lam,-phi]).scale(baseScale*zk)}
+  else{proj=d3.geoCylindricalEqualArea().parallel(45).precision(.3);proj.rotate([-lam,0]).scale(1).translate([0,0]);
+    const b=d3.geoPath(proj).bounds({type:'Sphere'});baseScale=Math.max(W/(b[1][0]-b[0][0]),H/(b[1][1]-b[0][1]));   // cover the whole screen
+    zk=Math.max(1,zk);proj.scale(baseScale*zk).center([0,phi]).translate([W/2,H/2]);clampFlat()}
+  path=d3.geoPath(proj,ctx)};
+const updateProj=()=>{if(view==='globe')proj.rotate([-lam,-phi]).scale(baseScale*zk);else{zk=Math.max(1,zk);proj.rotate([-lam,0]).center([0,phi]).scale(baseScale*zk);clampFlat()}};
+// keep the flat map's top and bottom edges off-screen (no empty bands)
+function clampFlat(){for(let i=0;i<3;i++){const t=proj([lam,90])[1],b=proj([lam,-90])[1];let sh=0;if(t>0)sh=t;else if(b<H)sh=b-H;if(Math.abs(sh)<.5)break;
+  const ll=proj.invert([W/2,H/2+sh]);if(!ll||!isFinite(ll[1]))break;phi=ll[1];proj.center([0,phi])}}
+const visible=(lon,lat)=>view!=='globe'||d3.geoDistance([lon,lat],[lam,phi])<Math.PI/2-0.02;
+const P=(lon,lat)=>proj([lon,lat]);
+const layoutTop=()=>{const r=document.documentElement.style;r.setProperty('--tlw',$('tlRow').offsetWidth+'px');r.setProperty('--vtw',$('viewToggle').offsetWidth+'px')};
+const fit=()=>{layoutTop();dpr=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;makeProj();schedule()};
+let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
+
+/* ---------- world circles (area proportional to share) ---------- */
+const LOG_MIN=-5;
+const logR=sh=>{const rmin=2,rmax=Math.max(12,Math.min(W,H)*(view==='globe'?.042:.05));return rmin+(rmax-rmin)*Math.max(0,(Math.log10(sh)-LOG_MIN)/-LOG_MIN)};
+let circ=[];
+// circles: mines (or km² of mine footprint) to date, i.e. with any footprint by the end of the selected period.
+// "Share of total": share of the world (or, inside a large country, of the national figure);
+// "Per km² of land": divided by land area; "Per person": divided by population in that year.
+// Circle AREA is proportional to the value; the largest value in view gets the largest circle (2 px minimum radius).
+const craw=s=>{s=S(s);return measure==='area'?(s.g?s.g[per]:0):(s.gn?s.gn[per]:0)};
+const cq=(s,tot)=>{const v=craw(s);if(cmode==='land')return s.land>0?v/s.land:0;if(cmode==='pop'){const p=s.pop?s.pop[per]:0;return p>0?v/p:0}return tot>0?v/tot:0};
+const propR=(q,mx)=>{const rmax=Math.max(12,Math.min(W,H)*.055);return mx>0&&q>0?Math.max(2,rmax*Math.sqrt(q/mx)):0};
+const mkCircles=(items,tot,pos)=>{const k=Math.sqrt(zk),all=items.map(c=>({c,v:craw(c),q:cq(c,tot)})),mx=d3.max(all,o=>o.q)||0;
+  return all.map(o=>{const p=pos(o.c);if(!p)return null;const pt=P(p[0],p[1]);return {...o,sh:tot>0?o.v/tot:0,x:pt[0],y:pt[1],r:o.v?propR(o.q,mx)*k:0}}).filter(o=>o&&o.r>0).sort((a,b)=>b.r-a.r)};
+const circles=()=>mkCircles(CL,d3.sum(CL,craw),c=>c.lab&&visible(c.lab[0],c.lab[1])?c.lab:null);
+const rcircles=()=>mkCircles(cfile.regions,craw(ctry[selIso]),g=>g.lab&&visible(g.lab[0],g.lab[1])?g.lab:null);
+
+/* ---------- background imagery (WebGL): terrain or satellite, reprojected per pixel to the globe or Gall–Peters map ---------- */
+// Images are the page's own files: a 4096×2048 world image plus 60°×50° tiles at 1 arc-minute (≈1.85 km), loaded when zoomed in.
+let bg='none';
+const BG={gl:null,prog:null,tex:{},loading:{},fail:false,used:{},tick:0};
+// Live tiles (Esri World Imagery / World Terrain Base), streamed when the page is hosted where other sites' images are allowed.
+// On claude.ai such images are blocked: the first failures switch live tiles off and the stored imagery is used instead.
+// Esri World Imagery Wayback: one release per year (the last of each year), 2014 onward
+const WAYREL={2014:5844,2015:28163,2016:18966,2017:25521,2018:23448,2019:4756,2020:29260,2021:26120,2022:45134};
+const curYear=()=>YR[per+1];
+const LIVE={ok:false,off:false,fails:0,src:{
+  sat:{max:19,v:()=>'',u:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`},
+  ter:{max:13,v:()=>'',u:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/${z}/${y}/${x}`},
+  way:{max:19,v:()=>WAYREL[Math.max(2014,curYear())],u:(z,x,y,r)=>`https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/${r}/${z}/${y}/${x}`},
+  night:{max:8,v:()=>curYear()<2014?'2012':'2016',u:(z,x,y,r)=>r==='2012'?`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/2012-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.jpg`:`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/${z}/${y}/${x}.png`},
+  forest:{max:12,v:()=>'',u:(z,x,y)=>`https://storage.googleapis.com/earthenginepartners-hansen/tiles/gfc_v1.12/loss_alpha/${z}/${x}/${y}.png`}}};
+let ovForest=false;
+const liveFail=key=>{delete BG.loading[key];if(!LIVE.ok&&++LIVE.fails>=4){LIVE.off=true;bgCreditSet()}};
+const BGT=[[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2],[3,0],[3,1],[3,2],[4,0],[4,1],[4,2],[5,0],[5,1],[5,2]];
+const BGROW=[[-60,-10],[-10,40],[40,90]];
+const bgInit=()=>{if(BG.gl||BG.fail)return !!BG.gl;const c=$('bgmap');const gl=c.getContext('webgl2',{premultipliedAlpha:false})||c.getContext('webgl',{premultipliedAlpha:false});
+  if(!gl){BG.fail=true;return false}
+  const vs=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+  const fs=`precision highp float;uniform vec2 res;uniform float dpr,mode,k,lam,phi;uniform vec4 fl;uniform vec4 bb;uniform sampler2D tex;
+  const float D=0.017453292519943295;
+  void main(){float px=gl_FragCoord.x/dpr,py=(res.y-gl_FragCoord.y)/dpr,lo,la;
+    if(mode<0.5){float x=(px-res.x/dpr*.5)/k,y=-(py-res.y/dpr*.5)/k,z=length(vec2(x,y));if(z>1.)discard;
+      float c=asin(min(z,1.)),sc=sin(c),cc=cos(c);float l1=atan(x*sc,z*cc),p1=z>0.?asin(clamp(y*sc/z,-1.,1.)):0.;
+      float cx=cos(p1)*cos(l1),cy=sin(l1)*cos(p1),cz=sin(p1),dp=-phi*D;
+      lo=atan(cy,cx*cos(dp)+cz*sin(dp))/D+lam;la=asin(clamp(cz*cos(dp)-cx*sin(dp),-1.,1.))/D;}
+    else{float sp=(fl.y-py)/fl.w;if(abs(sp)>1.)discard;la=asin(sp)/D;lo=lam+(px-fl.x)/fl.z;}
+    lo=mod(lo+180.,360.)-180.;
+    float u,v;
+    if(bb.x<-1900.){float w=bb.x+3000.;if(abs(la)>85.0511||lo<w||lo>bb.z)discard;float my=log(tan(.7853981633974483+la*D*.5));if(my>bb.y||my<bb.w)discard;u=(lo-w)/(bb.z-w);v=(bb.y-my)/(bb.y-bb.w);}
+    else if(bb.x<-900.){u=(lo+180.)/360.;v=(90.-la)/180.;}
+    else{if(lo<bb.x||lo>bb.z||la<bb.y||la>bb.w)discard;u=(lo-bb.x)/(bb.z-bb.x);v=(bb.w-la)/(bb.w-bb.y);}
+    gl_FragColor=texture2D(tex,vec2(u,v));}`;
+  const sh=(t,src)=>{const o=gl.createShader(t);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(o));return o};
+  try{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);gl.useProgram(p);BG.prog=p}catch(e){BG.fail=true;return false}
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  const loc=gl.getAttribLocation(BG.prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+  BG.gl=gl;BG.u=n=>gl.getUniformLocation(BG.prog,n);BG.max=gl.getParameter(gl.MAX_TEXTURE_SIZE);BG.gl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;return true};
+const bgLoad=(key,src,cors,onfail)=>{if(BG.tex[key]||BG.loading[key])return;BG.loading[key]=true;const im=new Image();if(cors)im.crossOrigin='anonymous';
+  im.onload=()=>{const gl=BG.gl;if(!gl)return;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)}catch(e){BG.fail=true;return}
+    const mip=BG.gl2;if(mip)gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    BG.tex[key]=t;BG.used[key]=++BG.tick;if(cors)LIVE.ok=true;bgEvict();schedule()};
+  im.onerror=()=>{if(onfail)onfail();else delete BG.loading[key]};im.src=src};
+// texture cache for live tiles: keep the most recently drawn ~350
+const bgEvict=()=>{const keys=Object.keys(BG.tex).filter(k=>k.startsWith('L'));if(keys.length<=400)return;keys.sort((a,b)=>BG.used[a]-BG.used[b]);for(const k of keys.slice(0,keys.length-300)){BG.gl.deleteTexture(BG.tex[k]);delete BG.tex[k];delete BG.loading[k]}};
+const viewBox=()=>{let w=180,e=-180,s=90,n=-90,any=false;for(let i=0;i<=8;i++)for(let j=0;j<=8;j++){const ll=proj.invert([W*i/8,H*j/8]);if(!ll||!isFinite(ll[0]))continue;if(view==='globe'&&d3.geoDistance(ll,[lam,phi])>Math.PI/2)continue;any=true;w=Math.min(w,ll[0]);e=Math.max(e,ll[0]);s=Math.min(s,ll[1]);n=Math.max(n,ll[1])}
+  return any?[w,s,e,n]:null};
+const STORE={sat:['img/sat/','s_'],way:['img/sat/','s_'],ter:['img/ter/','t_'],night:['img/night/','n_']};
+const drawBg=()=>{const c=$('bgmap');
+  if(bg==='none'||!bgInit()){if(BG.gl){BG.gl.clearColor(0,0,0,0);BG.gl.clear(BG.gl.COLOR_BUFFER_BIT)}c.style.visibility='hidden';bgCreditSet();return false}
+  c.style.visibility='visible';if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}
+  const gl=BG.gl,u=BG.u,[dir,pre]=STORE[bg];
+  gl.viewport(0,0,c.width,c.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  const k=proj.scale(),flat=view!=='globe';
+  gl.uniform2f(u('res'),c.width,c.height);gl.uniform1f(u('dpr'),dpr);gl.uniform1f(u('mode'),flat?1:0);gl.uniform1f(u('k'),k);gl.uniform1f(u('lam'),lam);gl.uniform1f(u('phi'),phi);
+  if(flat){const o=proj([lam,0]),c45=Math.SQRT1_2;gl.uniform4f(u('fl'),o[0],o[1],k*c45*Math.PI/180,k/c45)}
+  const sk=dir+pre,baseKey=sk+':base';bgLoad(baseKey,dir+'base.jpg');
+  const draw1=(key,b)=>{const t=BG.tex[key];if(!t)return false;gl.bindTexture(gl.TEXTURE_2D,t);gl.uniform4f(u('bb'),b[0],b[1],b[2],b[3]);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);return true};
+  const ok=draw1(baseKey,[-999,0,0,0]);
+  const vb=viewBox();
+  if(k*Math.PI/180>14&&vb){   // zoomed past the stored world image's ≈11 px per degree: stored 1 arc-minute tiles in view
+    for(const [i,r] of BGT){const w=-180+60*i,e=w+60,[s0,n0]=BGROW[r];const wide=vb[2]-vb[0]>300;
+      if(!wide&&(e<vb[0]||w>vb[2]))continue;if(n0<vb[1]||s0>vb[3])continue;
+      const key=`${sk}:${i}_${r}`;bgLoad(key,`${dir}${pre}${i}_${r}.jpg`);draw1(key,[w,s0,e,n0])}}
+  // live Web-Mercator tiles at the zoom that matches the screen (where the host allows other sites' images)
+  const live=(name)=>{const L=LIVE.src[name],v=L.v();const ppd=k*Math.PI/180*dpr;let z=Math.ceil(Math.log2(ppd*360/256));z=Math.max(2,Math.min(L.max,z));
+    if(!vb)return;const n=2**z,tx=lo=>Math.floor((lo+180)/360*n),ty=la=>{const r=Math.max(-85.05,Math.min(85.05,la))*Math.PI/180;return Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)};
+    let x0=tx(vb[0]),x1=tx(vb[2]),y0=ty(vb[3]),y1=ty(vb[1]);if(vb[2]-vb[0]>300){x0=0;x1=n-1}
+    while((x1-x0+1)*(y1-y0+1)>120&&z>2){z--;x0=Math.floor(x0/2);x1=Math.floor(x1/2);y0=Math.floor(y0/2);y1=Math.floor(y1/2)}
+    const N=2**z,merc=y=>Math.PI*(1-2*y/N);
+    for(let y=Math.max(0,y0);y<=Math.min(N-1,y1);y++)for(let x=x0;x<=x1;x++){const xx=((x%N)+N)%N,key=`L${name}${v}/${z}/${xx}/${y}`;
+      if(!BG.tex[key])bgLoad(key,L.u(z,xx,y,v),true,()=>liveFail(key));
+      if(BG.tex[key]){BG.used[key]=++BG.tick;draw1(key,[xx/N*360-180-3000,merc(y),(xx+1)/N*360-180,merc(y+1)])}}};   // west −3000 flags a Mercator tile
+  if(!LIVE.off&&ok){live(bg);if(ovForest)live('forest')}
+  bgCreditSet();
+  return ok};
+/* ---------- drawing ---------- */
+const polyMode=()=>mode==='country'||mode==='region';
+const tracePoly=g=>{ctx.beginPath();for(const p of g)for(const r of p){for(let i=0;i<r.length;i+=2){const q=P(r[i],r[i+1]);if(i===0)ctx.moveTo(q[0],q[1]);else ctx.lineTo(q[0],q[1])}ctx.closePath()}};
+const scrBox=o=>{const a=P(o.bb[0],o.bb[3]),b=P(o.bb[2],o.bb[1]);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])]};
+const onScreen=b=>!(b[2]<-50||b[0]>W+50||b[3]<-50||b[1]>H+50);
+const drawRegions=()=>{if(!cfile)return;const ink=css('--ink');
+  for(const g of cfile.regions){if(!g.geo2)continue;
+    ctx.beginPath();path(g.geo2);
+    if(g===hoverReg&&g!==selReg){ctx.globalAlpha=.14;ctx.fillStyle=ink;ctx.fill();ctx.globalAlpha=1}
+    const on=g===selReg;ctx.strokeStyle=ink;ctx.globalAlpha=on||mode==='large'?1:.35;ctx.lineWidth=on?2:g===hoverReg?1.6:.8;ctx.stroke();ctx.globalAlpha=1}};
+const drawPolys=()=>{
+  const S=poly;if(!S)return;
+  const ore=css('--ore'),rec=css('--rec'),env=css('--env'),gain=css('--gain'),ink=css('--ink'),mute=css('--mute');
+  const each=(list,fn)=>{for(const o of list){if(!visible(o.c[0],o.c[1]))continue;const b=scrBox(o);if(!onScreen(b))continue;const tiny=(b[2]-b[0])<3&&(b[3]-b[1])<3;fn(o,b,tiny)}};
+  const dot=(b,c)=>{ctx.fillStyle=c;ctx.fillRect((b[0]+b[2])/2-1.6,(b[1]+b[3])/2-1.6,3.2,3.2)};
+  ctx.lineJoin='round';
+  if(layer==='xg'){ctx.imageSmoothingEnabled=false;
+    each(S.xu,(o,b,tiny)=>{const gr=GROW[o.id];
+      if(tiny){dot(b,gr&&gr.cum[per+1]>0?ore:mute);return}
+      const im=gr?growthImage(gr):null;
+      if(im){const a=P(gr.w0,gr.n0),e=P(gr.w0+gr.w/3600,gr.n0),s=P(gr.w0,gr.n0-gr.h/3600);
+        ctx.save();ctx.setTransform(dpr*(e[0]-a[0])/gr.w,dpr*(e[1]-a[1])/gr.w,dpr*(s[0]-a[0])/gr.h,dpr*(s[1]-a[1])/gr.h,dpr*a[0],dpr*a[1]);ctx.drawImage(im,0,0);ctx.restore()}
+      tracePoly(o.g);ctx.strokeStyle=ink;ctx.globalAlpha=.75;ctx.lineWidth=.9;ctx.stroke();ctx.globalAlpha=1});
+  }else if(layer==='xd'||layer==='xr'){const c=layer==='xd'?ore:rec;
+    each(S.xu,(o,b,tiny)=>{const v=layer==='xd'?o.d[per]:o.r[per];
+      if(tiny){ctx.globalAlpha=v>0?1:.5;dot(b,v>0?c:mute);ctx.globalAlpha=1;return}
+      tracePoly(o.g);if(v>0){ctx.globalAlpha=Math.min(1,.25+.75*Math.sqrt(Math.min(1,v/o.a)));ctx.fillStyle=c;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=c}else ctx.strokeStyle=mute;ctx.lineWidth=1;ctx.stroke()});
+  }else if(layer==='xa'){each(S.xu,(o,b,tiny)=>{if(tiny){dot(b,env);return}tracePoly(o.g);ctx.globalAlpha=.55;ctx.fillStyle=env;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=env;ctx.lineWidth=1;ctx.stroke()});
+  }else if(layer==='v1'||layer==='v2'){each(S[layer==='v1'?'m1':'m2'],(o,b,tiny)=>{if(tiny){dot(b,ore);return}tracePoly(o.g);ctx.globalAlpha=.6;ctx.fillStyle=ore;ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=ore;ctx.lineWidth=1;ctx.stroke()});
+  }else{each(S.m2,(o,b,tiny)=>{if(tiny){dot(b,gain);return}tracePoly(o.g);ctx.globalAlpha=.5;ctx.fillStyle=gain;ctx.fill();ctx.globalAlpha=1});
+    each(S.m1,(o,b,tiny)=>{if(tiny)return;tracePoly(o.g);ctx.strokeStyle=ink;ctx.lineWidth=1.4;ctx.stroke()})}
+  if(hover&&hover.g&&visible(hover.c[0],hover.c[1])){tracePoly(hover.g);ctx.strokeStyle=ink;ctx.lineWidth=2.5;ctx.stroke()}
+  if(selPoly&&selPoly.g&&visible(selPoly.c[0],selPoly.c[1])){tracePoly(selPoly.g);ctx.strokeStyle=css('--card');ctx.lineWidth=5;ctx.stroke();ctx.strokeStyle=css('--gain');ctx.lineWidth=2.6;ctx.stroke()}
+};
+// every mine of the selected commodity with any footprint by the end of the selected period, at its Xu centroid
+const drawDots=iso=>{
+    circ=[];dots=[];if(!PTS){getData('data/pts').then(d=>{PTS=d;schedule();legend()});}else{
+      const xg=layer==='xg',col=colr(1),r=Math.max(1.6,Math.min(5,1.3*Math.sqrt(zk)));
+      for(let i=0;i<PTS.id.length;i++){if(PTS.p[i]>per||!PTS.cm[i].includes(cmd)||(iso&&PTS.iso[i]!==iso))continue;const lo=PTS.lon[i],la=PTS.lat[i];if(!visible(lo,la))continue;
+        const q=P(lo,la);if(!q||q[0]<-5||q[0]>W+5||q[1]<-5||q[1]>H+5)continue;dots.push([q[0],q[1],i]);
+        ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=xg?GPAL(YR[PTS.p[i]+1]):col;ctx.globalAlpha=.9;ctx.fill();if(r>=2){ctx.strokeStyle='rgba(60,30,5,.45)';ctx.lineWidth=.6;ctx.stroke()}}
+      ctx.globalAlpha=1;
+      if(hover&&hover.dot!==undefined){const d=dots.find(o=>o[2]===hover.dot);if(d){ctx.beginPath();ctx.arc(d[0],d[1],r+3,0,7);ctx.strokeStyle=css('--ink');ctx.lineWidth=2;ctx.stroke()}}}
+};
+const draw=()=>{
+  if(!proj)return;syncZoom();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const img=drawBg();
+  if(!img){if(view==='flat'){ctx.fillStyle=css('--sea');ctx.fillRect(0,0,W,H)}
+    ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=css('--sea');ctx.fill();
+    if(view==='globe'){ctx.beginPath();path(graticule);ctx.strokeStyle=css('--rule');ctx.lineWidth=.5;ctx.stroke()}}
+  if(land){if(!img){ctx.beginPath();path(land);ctx.fillStyle=css('--land');ctx.fill()}ctx.beginPath();path(borders);ctx.strokeStyle=img?'rgba(255,255,255,.55)':css('--edge');ctx.lineWidth=img?.8:.6;ctx.stroke()}
+  // selected country's outline: dissolved from the same simplified admin-1 units as the region lines, so they coincide
+  if(selIso&&mode!=='world'){let f=null;if(cfile&&cfile.ol&&cfile.ol.length){if(!cfile.ol2)cfile.ol2=geoOf(decode(cfile.ol));f=cfile.ol2}
+    else f=landF.find(f=>(f.id!==undefined?N2I[f.id]:N2I['name:'+f.properties.name])===selIso);
+    if(f){ctx.beginPath();path(f);ctx.strokeStyle=css('--ink');ctx.lineWidth=1.2;ctx.stroke()}}
+  if(mode==='world'&&cmd>=0&&wshow==='mines'){drawDots(null)
+  }else if(mode==='world'){
+    circ=circles();const card=css('--card');
+    for(const o of circ){ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.globalAlpha=.78;ctx.fillStyle=colr(o.v);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=card;ctx.lineWidth=.8;ctx.stroke()}
+    if(hover&&hover.c){const o=circ.find(q=>q.c===hover.c);if(o){ctx.beginPath();ctx.arc(o.x,o.y,o.r+2,0,7);ctx.strokeStyle=css('--ink');ctx.lineWidth=2;ctx.stroke()}}
+  }else if(mode==='large'&&cmd>=0&&wshow==='mines'){drawRegions();drawDots(selIso)
+  }else if(mode==='large'){
+    drawRegions();circ=rcircles();const card=css('--card');
+    for(const o of circ){ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.globalAlpha=.78;ctx.fillStyle=colr(o.v);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=card;ctx.lineWidth=.8;ctx.stroke()}
+    if(hover&&hover.c){const o=circ.find(q=>q.c===hover.c);if(o){ctx.beginPath();ctx.arc(o.x,o.y,o.r+2,0,7);ctx.strokeStyle=css('--ink');ctx.lineWidth=2;ctx.stroke()}}
+  }else{drawRegions();drawPolys()}
+};
+
+/* ---------- line graph: mine area at each date ---------- */
+// line graph: mine area at each date (GLC_FCS30D: land inside the Xu outlines that is mine-like and not yet back to vegetation)
+// for the world or country, the region and the selected mine.
+// Clicking a line (or its name above the graph) scales the graph to that line; × returns to all lines.
+let chartFocus=null;
+const drawChart=()=>{
+  const box=$('graphBox');if(!G){box.hidden=true;return}box.hidden=false;
+  const Wc=fig.clientWidth,Hc=fig.clientHeight;if(!Wc)return;
+  const inC=!!selIso&&mode!=='world'&&ctry[selIso],cn=cmd<0?'':` · ${cmdName()}`;
+  const sets=[inC?{k:'c',n:ctry[selIso].n+cn,s:ctry[selIso],c:css('--ore2')}:{k:'w',n:'World'+cn,s:G,c:css('--ore2')}];
+  if(mode==='region'&&selReg)sets.push({k:'r',n:selReg.n+cn,s:selReg,c:css('--gain')});
+  for(const o of sets){const q=S(o.s);o.y=(q.s||Z25).map(Number)}
+  if(selPoly&&selPoly.s&&polyMode())sets.push({k:'p',n:polyName(selPoly),c:'#7a5ad6',y:selPoly.s.map(Number)});
+  if(chartFocus&&!sets.some(o=>o.k===chartFocus))chartFocus=null;
+  const fs=chartFocus?sets.filter(o=>o.k===chartFocus):sets;
+  const m={l:46,r:10,t:10,b:22},iw=Wc-m.l-m.r,ih=Hc-m.t-m.b;
+  const x=d3.scaleLinear().domain([0,24]).range([m.l,m.l+iw]);
+  const lo=Math.min(0,d3.min(fs,o=>d3.min(o.y))),hi=Math.max(1e-6,d3.max(fs,o=>d3.max(o.y)));
+  const y=d3.scaleLinear().domain([lo,hi]).nice(4).range([m.t+ih,m.t]);
+  const ink=css('--ink'),mute=css('--mute'),rule=css('--rule');
+  let h=`<defs><clipPath id="plotClip"><rect x="${m.l-2}" y="${m.t-6}" width="${iw+8}" height="${ih+12}"/></clipPath></defs>`;
+  for(const t of y.ticks(4))h+=`<line x1="${m.l}" x2="${Wc-m.r}" y1="${y(t)}" y2="${y(t)}" stroke="${t===0?ink:rule}"/><text x="${m.l-6}" y="${y(t)+4}" text-anchor="end" font-size="11" fill="${mute}">${Math.abs(hi-lo)<10?d3.format('~g')(+t.toPrecision(6)):d3.format('~s')(t)}</text>`;
+  for(const [i,l] of [[2,'2000'],[7,'2005'],[12,'2010'],[17,'2015'],[24,'2022']])h+=`<text x="${x(i)}" y="${Hc-6}" text-anchor="${i===24?'end':'middle'}" font-size="11" fill="${mute}">${l}</text>`;
+  h+='<g clip-path="url(#plotClip)">';
+  for(const o of sets){
+    const pts=o.y.map((v,i)=>[x(i),y(v)]),dim=chartFocus&&o.k!==chartFocus?' opacity=".3"':'';
+    h+=`<g data-k="${o.k}" style="cursor:pointer"${dim}><path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="transparent" stroke-width="12"/>`;
+    h+=`<path d="M${pts.slice(0,3).map(p=>p.join(',')).join('L')}" fill="none" stroke="${o.c}" stroke-width="2" stroke-dasharray="4 3"/>`;
+    h+=`<path d="M${pts.slice(2).map(p=>p.join(',')).join('L')}" fill="none" stroke="${o.c}" stroke-width="${o.k===chartFocus?2.8:2.2}"/>`;
+    h+=`<circle cx="${x(per)}" cy="${y(o.y[per])}" r="4.5" fill="${o.c}" stroke="${css('--card')}" stroke-width="1.5"/></g>`}
+  h+='</g>';
+  h+=`<line x1="${x(per)}" x2="${x(per)}" y1="${m.t}" y2="${m.t+ih}" stroke="${ink}" stroke-dasharray="2 3" opacity=".5" pointer-events="none"/>`;
+  svg.innerHTML=h;
+  $('chartReset').hidden=!chartFocus;
+  $('graphTitle').innerHTML=sets.map(o=>`<button class="gl${o.k===chartFocus?' on':''}" data-k="${o.k}" title="Scale the graph to this line"><span style="color:${o.c}">●</span> ${esc(o.n)}: ${esc(sig(o.y[per]))} km² in ${YR[per+1]}</button>`).join('');
+};
+const focusLine=k=>{chartFocus=chartFocus===k?null:k;drawChart()};
+svg.addEventListener('click',e=>{const g=e.target.closest('[data-k]');if(g)focusLine(g.dataset.k)});
+$('graphTitle').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)focusLine(b.dataset.k)});
+$('chartReset').onclick=()=>{chartFocus=null;drawChart()};
+new ResizeObserver(drawChart).observe(fig);
+
+/* ---------- rankings (net change in the selected period, raw) ---------- */
+const rankList=items=>items.map(s=>({s,v:net(s)})).sort((a,b)=>b.v-a.v||String(a.s.n).localeCompare(String(b.s.n))).map((o,i)=>({...o,rank:i+1}));
+const rowHTML=(o,key,fv=fmtNet)=>`<button class="row" data-key="${esc(key)}"><span class="rk">${o.rank}</span><span>${esc(o.s.n)}</span><span class="v">${esc(fv(o.v))}</span></button>`;
+const listBlock=(title,list,show,selKey,keyOf,kind,unit,fv)=>{
+  const sel=selKey?list.find(o=>keyOf(o.s)===selKey):null,open=kind==='c'?cOpen:rOpen;
+  let h=`<div class="ctl"><h3>${esc(title)}</h3>${show>10?`<button data-act="collapse-${kind}">Collapse all</button>`:''}</div>`;
+  h+=`<div class="unit">${unit?esc(unit):`Net change in ${esc(PER[per])}: ${measure==='area'?'disturbance − reclamation, km²':'mines with disturbance − mines with reclamation'}${cmd<0?'':' · '+esc(cmdName())}`}</div>`;
+  if(sel)h+=`<div class="pin" aria-label="Selected">${rowHTML(sel,keyOf(sel.s),fv)}</div>`;
+  h+=`<ol>${list.slice(0,show).map(o=>`<li>${rowHTML(o,keyOf(o.s),fv)}</li>`).join('')}</ol>`;
+  if(show<list.length)h+=`<button class="more" data-act="more-${kind}">Show ${Math.min(50,list.length-show)} more (${list.length-show} not shown)</button>`;
+  return h};
+// ranking by circle size: follows the circle setting (share / per km² of land / per person), count or km², commodity and year
+const circleRank=()=>{const on=(mode==='world'||mode==='large')&&!(cmd>=0&&wshow==='mines');$('klist').hidden=!on;if(!on)return;
+  const isL=mode==='large',items=isL?cfile.regions:CL,tot=isL?craw(ctry[selIso]):d3.sum(CL,craw),A=measure==='area',Y=YR[per+1];
+  const sc=cmode==='share'?100:cmode==='land'?1000:1e6;
+  const list=items.map(s=>({s,v:cq(s,tot)*sc})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v||String(a.s.n).localeCompare(String(b.s.n))).map((o,i)=>({...o,rank:i+1}));
+  const what=A?'mine footprint to date':'mines to date',cn=cmd<0?'':` · ${cmdName()}`;
+  const unit=cmode==='share'?`Share of ${isL?ctry[selIso].n:'the world'}'s ${what}, %, by ${Y}${cn}`:cmode==='land'?`${A?'km² of mine footprint':'Mines'} to date per 1,000 km² of land, by ${Y}${cn}`:`${A?'km² of mine footprint':'Mines'} to date per million people (population ${Y})${cn}`;
+  const fv=v=>cmode==='share'?fmt(v,v<1?2:1)+'%':A?sig(v):fmt(v,v<10?2:1);
+  $('klist').innerHTML=listBlock(`${isL?'States and regions':'Countries'} ranked by circle size`,list,kShow,isL?(selReg&&selReg.k):selIso,isL?s=>s.k:s=>s.iso,'k',unit,fv)};
+const renderRanks=()=>{
+  if(!G)return;circleRank();{const rk=selIso?rankOf(selIso):null;$('rankNow').textContent=rk?`${ctry[selIso].n}: ${rk.rank} of ${CL.length} by net change`:'countries and states by net change'}
+  $('clist').innerHTML=listBlock('Countries ranked by net change',rankList(CL),cShow,selIso,s=>s.iso,'c');
+  const on=!!(selIso&&cfile&&cfile.iso===selIso);$('rlist').hidden=!on;
+  if(on)$('rlist').innerHTML=listBlock(`States and regions of ${ctry[selIso].n} ranked by net change`,rankList(cfile.regions),rShow,selReg&&selReg.k,s=>s.k,'r');
+};
+$('klist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.act==='more-k'){kShow+=50;renderRanks();return}if(b.dataset.act==='collapse-k'){kShow=10;renderRanks();return}
+  const key=b.dataset.key;if(!key)return;if(mode==='large'){const g=cfile.regions.find(g=>g.k===key);if(g)selectRegion(g)}else selectCountry(key)});
+$('clist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.act==='toggle-c'){cOpen=!cOpen;renderRanks();return}
+  if(b.dataset.act==='more-c'){cShow+=50;renderRanks();return}if(b.dataset.act==='collapse-c'){cShow=10;renderRanks();return}
+  if(b.dataset.key)selectCountry(b.dataset.key)});
+$('rlist').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.act==='toggle-r'){rOpen=!rOpen;renderRanks();return}
+  if(b.dataset.act==='more-r'){rShow+=50;renderRanks();return}if(b.dataset.act==='collapse-r'){rShow=10;renderRanks();return}
+  const g=cfile&&cfile.regions.find(g=>g.k===b.dataset.key);if(g)selectRegion(g)});
+$('clist').addEventListener('mouseover',e=>{if(mode!=='world')return;const b=e.target.closest('.row');const o=b&&circ.find(o=>o.c.iso===b.dataset.key);if(o!==hover){hover=o||null;schedule()}});
+$('rlist').addEventListener('mouseover',e=>{const b=e.target.closest('.row');const g=b&&cfile&&cfile.regions.find(g=>g.k===b.dataset.key);if(g!==hoverReg){hoverReg=g||null;schedule()}});
+
+/* ---------- period / layer / measure / speed ---------- */
+const setPer=i=>{per=i;$('per').value=i;$('now').textContent=PER[i];
+  $('thd').textContent=`Xu disturbance ${PER[i]}`;$('thr').textContent=`Xu reclamation ${PER[i]}`;refresh()};
+$('per').oninput=e=>{stopPlay();setPer(+e.target.value)};
+// keep the hover box in step with the timeline: re-read what is under the pointer after the redraw
+let lastPt=null;
+const refresh=()=>{schedule();drawChart();legend();renderTable();renderRanks();
+  if(lastPt&&!drag&&tip.style.display==='block')requestAnimationFrame(()=>requestAnimationFrame(()=>{if(lastPt&&!drag)hoverAt(lastPt)}))};
+const setLayer=l=>{layer=l;for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',b.dataset.l===l);hover=null;refresh()};
+for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>setLayer(b.dataset.l);
+const setMeasure=m=>{measure=m;for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===m);hover=null;refresh()};
+for(const b of document.querySelectorAll('[data-m]'))b.onclick=()=>setMeasure(b.dataset.m);
+const bgCreditSet=()=>{const c=$('bgCredit');if(!c)return;const live=LIVE.ok&&!LIVE.off,Y=curYear();
+  const t={sat:live?'Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics, GIS User Community); world view: NASA Blue Marble':'Imagery: NASA Blue Marble Next Generation via NASA GIBS',
+    way:live?`Imagery: Esri World Imagery Wayback, release of ${Y<2014?'December 2014 (earliest; selected year is '+Y+')':'December '+Y} (Esri, Maxar, Earthstar Geographics)`:'Satellite for the selected year needs live tiles; showing NASA Blue Marble',
+    ter:live?'Terrain: Esri World Terrain Base (Esri, USGS, NOAA); world view: Natural Earth':'Terrain: Natural Earth (shaded relief, hypsometric tints)',
+    night:live?`Night lights: NASA ${Y<2014?'City Lights 2012':'Black Marble 2016'} (VIIRS) via NASA GIBS`:'Night lights: NASA Black Marble 2016 (VIIRS) via NASA GIBS'}[bg]||'';
+  const ov=ovForest?(live?' · Forest loss 2001–2024: Hansen et al., Global Forest Change v1.12 (red)':' · Forest loss overlay needs live tiles'):'';
+  c.hidden=bg==='none';c.textContent=t+ov+(live||bg==='none'?'':' · Sharp live imagery appears when the page is hosted outside Claude')};
+const setBg=m=>{bg=m;if(m==='none'&&ovForest){ovForest=false;$('ovForest').setAttribute('aria-pressed','false')}for(const b of document.querySelectorAll('[data-bg]'))b.setAttribute('aria-pressed',b.dataset.bg===m);bgCreditSet();schedule()};
+for(const b of document.querySelectorAll('[data-bg]'))b.onclick=()=>setBg(b.dataset.bg);
+$('ovForest').onclick=()=>{ovForest=!ovForest;$('ovForest').setAttribute('aria-pressed',String(ovForest));if(ovForest&&bg==='none')setBg('sat');else{bgCreditSet();schedule()}};
+for(const b of document.querySelectorAll('[data-ws]'))b.onclick=()=>{wshow=b.dataset.ws;for(const x of document.querySelectorAll('[data-ws]'))x.setAttribute('aria-pressed',x.dataset.ws===wshow);hover=null;tip.style.display='none';refresh()};
+const setCM=m=>{cmode=m;for(const b of document.querySelectorAll('[data-cm]'))b.setAttribute('aria-pressed',b.dataset.cm===m);hover=null;refresh()};
+for(const b of document.querySelectorAll('[data-cm]'))b.onclick=()=>setCM(b.dataset.cm);
+const setCmd=async i=>{
+  if(i>=0){busy(true);try{KD=await getData(`data/k/${i}`)}catch(e){busy(false);$('status').textContent='Could not load this commodity.';return}busy(false)}else KD=null;
+  cmd=i;$('cmd').value=String(i);$('cmdNow').textContent=i<0?'All mines':COM[i].n;
+  for(const b of document.querySelectorAll('[data-l]')){const off=i>=0&&/^(v1|v2|dv)$/.test(b.dataset.l);b.disabled=off;b.title=off?'Maus 2020/2022 polygons carry no commodity':''}
+  if(i>=0&&/^(v1|v2|dv)$/.test(layer)){setLayer('xg');}
+  wsPill();poly=FP(pbase);if(selPoly&&poly&&!poly.xu.includes(selPoly))selPoly=null;hover=null;tip.style.display='none';crumbs();refresh()};
+$('cmd').onchange=e=>setCmd(+e.target.value);
+let playing=null,held=false;
+const tick=()=>{setPer(per>=24?0:per+1);playing=setTimeout(tick,850*+$('speed').value)};
+const play=()=>{if(playing){stopPlay();return}$('play').textContent='❚❚';$('play').setAttribute('aria-pressed','true');$('play').setAttribute('aria-label','Pause');if(per===24)setPer(0);playing=setTimeout(tick,850*+$('speed').value)};
+const stopPlay=()=>{held=false;if(!playing)return;clearTimeout(playing);playing=null;$('play').textContent='▶';$('play').setAttribute('aria-pressed','false');$('play').setAttribute('aria-label','Play')};
+$('play').onclick=play;
+$('keyBtn').onclick=()=>{const b=$('keyBody'),open=b.hidden;b.hidden=!open;$('keyBtn').setAttribute('aria-expanded',String(open));$('keyBtn').querySelector('span').textContent=open?'˄':'˅'};
+$('back').onclick=()=>{stopPlay();setPer(per>0?per-1:24)};$('fwd').onclick=()=>{stopPlay();setPer(per<24?per+1:0)};
+
+/* ---------- legend & status ---------- */
+const legend=()=>{
+  const L=$('legendItems'),pp=PERIODIC.has(layer);let sw='';
+  if(polyMode()){
+    if(layer==='xg'){const n=poly?poly.xu.filter(o=>GROW[o.id]).length:0;sw=`<span>First disturbed:</span><span style="display:inline-flex;align-items:center;gap:6px">by 1985<i style="width:110px;height:9px;border-radius:2px;background:linear-gradient(90deg,#fde9cf,#f6b26b,#d9731a,#9a4407,#4a1e02)"></i>2022</span><span><i style="background:rgb(205,205,205)"></i>not yet by ${YR[per+1]}</span><span>${n.toLocaleString()} mines · 30 m pixels inside fixed Xu outlines</span>`}
+    else if(pp){const c=layer==='xd'?'var(--ore)':'var(--rec)';sw=`<span><i style="background:${c}"></i>${layer==='xd'?'disturbance':'reclamation'} in ${esc(PER[per])} (darker = larger share)</span><span><i style="background:transparent;border:1.5px solid var(--mute)"></i>none</span>`}
+    else if(layer==='dv')sw='<span><i style="background:var(--gain)"></i>Maus 2022</span><span><i style="background:transparent;border:1.5px solid var(--ink)"></i>Maus 2020 outline</span>';
+    else sw=`<span><i style="background:${layer==='xa'?'var(--env)':'var(--ore)'}"></i>${esc(LBL[layer])}</span>`;
+  }else{
+    sw=layer==='dv'?'<span><i style="background:var(--gain)"></i>More in Maus 2022</span><span><i style="background:var(--loss)"></i>Less</span>':`<span><i style="background:${colr(1)}"></i>${esc(LBL[layer])}</span>`;
+    if((mode==='world'||mode==='large')&&cmd>=0&&wshow==='mines'){sw+=`<span>Each dot: one ${esc(cmdName())} mine with footprint by ${YR[per+1]}${layer==='xg'?', coloured by its first year with footprint':''} (Xu centroid)</span>`;L.innerHTML=sw;$('status').textContent=`${cmdName()} · ${PTS?(()=>{let n=0;const iso=mode==='large'?selIso:null;for(let i=0;i<PTS.id.length;i++)if(PTS.p[i]<=per&&PTS.cm[i].includes(cmd)&&(!iso||PTS.iso[i]===iso))n++;return n.toLocaleString()+' mines '+(iso?'in '+ctry[iso].n:'worldwide')})():'loading mines…'} · ${YR[per+1]}`;return}
+    const what=measure==='area'?'mine footprint (km²) to date':'mines to date',Y=YR[per+1];
+    const how=cmode==='share'?(mode==='world'?'share of world':`share of ${esc(ctry[selIso].n)}`):cmode==='land'?'per km² of land':`per person (population ${Y})`;
+    sw+=`<span>Circle area ∝ ${what}${cmd<0?'':' · '+esc(cmdName())}, ${how}, by ${Y}</span>`+(mode==='large'?'<span>Pick a state or province</span>':'');
+  }
+  L.innerHTML=sw;
+  let tot;
+  if(polyMode()&&poly){const xs=poly.xu,A=measure==='area';
+    if(layer==='xg')tot=A?d3.sum(xs,o=>GROW[o.id]?GROW[o.id].cum[per+1]:0):xs.filter(o=>GROW[o.id]&&GROW[o.id].cum[per+1]>0).length;
+    else if(layer==='xd')tot=A?d3.sum(xs,o=>o.d[per]):xs.filter(o=>o.d[per]>0).length;else if(layer==='xr')tot=A?d3.sum(xs,o=>o.r[per]):xs.filter(o=>o.r[per]>0).length;
+    else if(layer==='xa')tot=A?d3.sum(xs,o=>o.a):xs.length;else if(layer==='dv')tot=A?d3.sum(poly.m2,o=>o.a)-d3.sum(poly.m1,o=>o.a):poly.m2.length-poly.m1.length;
+    else{const mm=layer==='v1'?poly.m1:poly.m2;tot=A?d3.sum(mm,o=>o.a):mm.length}
+  }else tot=mode==='large'?sval(ctry[selIso]):sval(G);
+  const where=mode==='world'?'World':mode==='region'?`${selReg.n}, ${ctry[selIso].n}`:ctry[selIso]?.n||'';
+  $('status').textContent=`${cmd<0?'':cmdName()+' · '}${LBL[layer]}${pp?' · '+PER[per]:''} · ${where}: ${layer==='dv'&&tot>=0?'+':''}${fmtV(tot)}`;
+};
+
+/* ---------- view toggle, panning, zoom ---------- */
+let anim=null;
+const animateTo=(l2,p2,k2,ms=750)=>{if(anim)cancelAnimationFrame(anim);const l1=lam,p1=phi,k1=zk;let dl=((l2-l1+540)%360)-180;const t0=performance.now();
+  const step=t=>{const u=reduce?1:Math.min(1,(t-t0)/ms),e=d3.easeCubicInOut(u);lam=l1+dl*e;phi=p1+(p2-p1)*e;zk=Math.exp(Math.log(k1)+(Math.log(k2)-Math.log(k1))*e);updateProj();draw();if(u<1)anim=requestAnimationFrame(step);else anim=null};anim=requestAnimationFrame(step)};
+const setView=v=>{view=v;for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===v);makeProj();
+  const b=curBounds();if(b)zoomToBox(b,0);else{zk=1;updateProj()}schedule()};
+for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>setView(b.dataset.v);
+const clampPhi=()=>{phi=Math.max(view==='globe'?-89:-80,Math.min(view==='globe'?89:80,phi))};
+let drag=null;
+// press and hold on the map pauses playback; it resumes on release
+const holdStart=()=>{if(playing&&!held){clearTimeout(playing);held=true}};
+const holdEnd=()=>{if(held){held=false;if(playing)playing=setTimeout(tick,850*+$('speed').value)}};
+addEventListener('pointerup',holdEnd);addEventListener('pointercancel',holdEnd);addEventListener('blur',holdEnd);
+cv.addEventListener('pointerdown',e=>{holdStart();if(anim){cancelAnimationFrame(anim);anim=null}drag={x:e.clientX,y:e.clientY,l:lam,p:phi,moved:false,t:performance.now()};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointerup',e=>{const d=drag;drag=null;cv.classList.remove('drag');if(d&&!d.moved&&performance.now()-d.t<350)click(e)});   // a quick click selects; press-and-hold only pauses
+const degPerPx=()=>RAD/proj.scale();
+cv.addEventListener('pointermove',e=>{
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>3){drag.moved=true;cv.classList.add('drag')}
+    if(drag.moved){const k=degPerPx()*(view==='globe'?1:1/Math.cos(0));lam=drag.l-dx*k;phi=drag.p+dy*k;clampPhi();updateProj();tip.style.display='none';schedule();return}}
+  hoverAt(e)});
+cv.addEventListener('pointerleave',()=>{lastPt=null;tip.style.display='none';hover=null;hoverReg=null;schedule()});
+const zoomBy=(f,cx,cy)=>{const k2=Math.max(view==='flat'?1:.6,Math.min(4000,zk*f));
+  if(cx!==undefined){const ll=proj.invert([cx,cy]);if(ll&&isFinite(ll[0])){const t=1-zk/k2;let dl=((ll[0]-lam+540)%360)-180;lam+=dl*t;phi+=(ll[1]-phi)*t;clampPhi()}}
+  zk=k2;updateProj();schedule()};
+cv.addEventListener('wheel',e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0018),e.clientX,e.clientY)},{passive:false});
+// zoom slider: logarithmic between the minimum zoom and 4000×
+const zMin=()=>view==='flat'?1:.6,ZMAX=4000;
+const syncZoom=()=>{const sl=$('zslider');if(!sl||document.activeElement===sl&&sl._drag)return;sl.value=Math.round(1000*Math.log(zk/zMin())/Math.log(ZMAX/zMin()))};
+$('zslider').addEventListener('pointerdown',()=>{$('zslider')._drag=true});addEventListener('pointerup',()=>{$('zslider')._drag=false});
+$('zslider').oninput=e=>{if(anim){cancelAnimationFrame(anim);anim=null}const k=zMin()*Math.pow(ZMAX/zMin(),+e.target.value/1000);zoomBy(k/zk)};
+$('zin').onclick=()=>animateTo(lam,phi,zk*2,300);$('zout').onclick=()=>animateTo(lam,phi,Math.max(view==='flat'?1:.6,zk/2),300);
+// Center: selected region → the region; selected country → the country; nothing selected → the whole globe or map
+$('center').onclick=()=>{let b=null;
+  if(selPoly&&polyMode()){zoomPoly(selPoly);return}
+  if(mode==='region'&&selReg)b=curBounds()||selReg.bb;else if(selIso&&mode!=='world')b=curBounds()||(cfile&&cfile.bbox);
+  if(b)zoomToBox(b);else animateTo(10,view==='globe'?15:0,1)};
+$('zreset').onclick=()=>{const b=curBounds();if(b)zoomToBox(b);else animateTo(lam,view==='globe'?15:0,1)};
+// fit a lon/lat box: centre on it, then measure its projected size
+const freeRect=()=>{if(W<820)return [0,0,W,H];const rs=$('rside').getBoundingClientRect(),open=!$('scopeBody').hidden||!$('rankBody').hidden;
+  return [70,72,open?Math.max(W*.5,rs.left-12):W-12,H-104]};
+const zoomToBox=(b,ms=750)=>{let cl=(b[0]+b[2])/2;if(b[2]-b[0]>180)cl=((b[0]+b[2])/2+180)%360-180;const cp=(b[1]+b[3])/2;
+  const l0=lam,p0=phi,k0=zk;lam=cl;phi=view==='globe'?cp:Math.max(-80,Math.min(80,cp));zk=1;updateProj();
+  const pts=[[b[0],b[1]],[b[2],b[1]],[b[0],b[3]],[b[2],b[3]],[cl,b[1]],[cl,b[3]],[b[0],cp],[b[2],cp]].map(p=>proj(p)).filter(Boolean);
+  const w=d3.max(pts,p=>p[0])-d3.min(pts,p=>p[0]),h=d3.max(pts,p=>p[1])-d3.min(pts,p=>p[1]);
+  const fr=freeRect(),fw=fr[2]-fr[0],fh=fr[3]-fr[1];
+  const k=Math.max(view==='flat'?1:.6,Math.min(4000,.9*Math.min(fw/Math.max(w,1e-6),fh/Math.max(h,1e-6))));
+  // place the box centre at the centre of the free area: aim the view at the point that sits opposite it
+  lam=cl;phi=view==='globe'?cp:Math.max(-80,Math.min(80,cp));zk=k;updateProj();
+  const fcx=(fr[0]+fr[2])/2,fcy=(fr[1]+fr[3])/2,ll=proj.invert([W-fcx,H-fcy]);
+  const tl=ll&&isFinite(ll[0])?ll[0]:cl,tp=ll&&isFinite(ll[1])?(view==='globe'?ll[1]:Math.max(-80,Math.min(80,ll[1]))):cp;
+  lam=l0;phi=p0;zk=k0;updateProj();if(ms)animateTo(tl,tp,k,ms);else{lam=tl;phi=tp;zk=k;updateProj();schedule()}};
+// bounds of the current scope: the outline of the region, or of the country's states that have mines, joined with the mines themselves
+const joinBB=(a,b)=>!a?b:!b?a:[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])];
+const scopeBounds=()=>{let mb=null;
+  if(polyMode()&&poly){const all=[...poly.xu,...poly.m1,...poly.m2];if(all.length)mb=[d3.min(all,o=>o.bb[0]),d3.min(all,o=>o.bb[1]),d3.max(all,o=>o.bb[2]),d3.max(all,o=>o.bb[3])]}
+  let ob=null;
+  if(mode==='region'&&selReg&&selReg.bb)ob=selReg.bb;
+  else if((mode==='country'||mode==='large')&&cfile){for(const g of cfile.regions)if(g.bb&&(g.fx+g.f1+g.f2)>0&&g.bb[2]-g.bb[0]<180)ob=joinBB(ob,g.bb)}
+  if((mode==='country'||mode==='large')&&cfile&&cfile.bbox&&isFinite(cfile.bbox[0]))mb=joinBB(mb,cfile.bbox);   // all of the country's mines, including ones in states that straddle 180°
+  const b=joinBB(ob,mb);if(b&&b[2]-b[0]<=180)return b;return mb||ob};
+const curBounds=()=>{
+  {const b=scopeBounds();if(b)return b}
+  if(polyMode()&&poly){const all=[...poly.xu,...poly.m1,...poly.m2];if(all.length)return [d3.min(all,o=>o.bb[0]),d3.min(all,o=>o.bb[1]),d3.max(all,o=>o.bb[2]),d3.max(all,o=>o.bb[3])];if(selReg&&selReg.bb)return selReg.bb}
+  if(mode==='large'){const cs=cells.filter(c=>c.iso===selIso);if(!cs.length)return null;
+    const ang=d3.mean(cs,c=>Math.sin(c.lon/RAD)),cn=d3.mean(cs,c=>Math.cos(c.lon/RAD)),cl=Math.atan2(ang,cn)*RAD;const rel=cs.map(c=>((c.lon-cl+540)%360)-180);
+    return [cl+d3.quantile(rel.sort(d3.ascending),.02),d3.quantile(cs.map(c=>c.lat).sort(d3.ascending),.02),cl+d3.quantile(rel,.98),d3.quantile(cs.map(c=>c.lat).sort(d3.ascending),.98)]}
+  return null};
+
+/* ---------- selection ---------- */
+let pbase=null;
+const FP=p=>!p||cmd<0?p:{xu:p.xu.filter(o=>o.cm.includes(cmd)),m1:[],m2:[]};
+const setPoly=p=>{pbase=p;poly=FP(p)};
+const pending={};window.__mineLoad=(k,v)=>{const f=pending[k];if(f){delete pending[k];f(v)}};
+const getData=k=>{if(!cache.has(k))cache.set(k,new Promise((res,rej)=>{pending[k]=res;const sc=document.createElement('script');sc.src=k+'.js';sc.onerror=()=>{delete pending[k];cache.delete(k);rej(new Error('Could not load '+k))};document.head.appendChild(sc)}));return cache.get(k)};
+const busy=on=>{$('loading').hidden=!on};
+// Commodity list follows the scope: world = all; country, state or mine = only the commodities its mines carry (counts for that scope)
+const cmdOptions=()=>{if(!COM.length)return;let list,where;const CI=(D0.cmi||{})[selIso]||{};
+  if(selPoly&&polyMode()&&selPoly.cm){list=selPoly.cm.map(i=>[i,1,selPoly.a]);where=polyName(selPoly)}
+  else if(mode==='region'&&selReg){list=CI[selReg.k]||[];where=selReg.n}
+  else if(mode!=='world'&&selIso){list=CI.c||[];where=ctry[selIso].n}
+  else{list=COM.map((c,i)=>[i,c.fx,c.ax]);where='world'}
+  let h='<option value="-1">All mines</option>'+list.map(([i,n,a])=>`<option value="${i}">${esc(COM[i].n)} — ${fmt(n,0)} ${n===1?'mine':'mines'}, ${a<10?fmt(a,2):fmt(a,0)} km²</option>`).join('');
+  if(cmd>=0&&!list.some(o=>o[0]===cmd))h+=`<option value="${cmd}">${esc(COM[cmd].n)} — none in ${esc(where)}</option>`;
+  $('cmd').innerHTML=h;$('cmd').value=String(cmd);
+  $('cmdScope').textContent=`${list.length} ${list.length===1?'commodity':'commodities'} in ${where==='world'?'the world':where} · Maus 2026 method`};
+const crumbs=()=>{let h;cmdOptions();$('scopeNow').textContent=selPoly?polyName(selPoly):mode==='region'&&selReg?selReg.n:mode!=='world'&&selIso?(ctry[selIso]?.n||selIso):'World';const pp=selPoly?`<span>›</span><b>${esc(polyName(selPoly))}</b>`:'';
+  if(mode==='world')h='<b>World</b><span>· click a country</span>';
+  else{h='<button data-go="world">World</button><span>›</span>';
+    h+=mode==='region'?`<button data-go="country">${esc(ctry[selIso].n)}</button><span>›</span>${selPoly?`<button data-go="region">${esc(selReg.n)}</button>`:`<b>${esc(selReg.n)}</b>`}`:(selPoly?`<button data-go="country">${esc(ctry[selIso]?.n||selIso)}</button>`:`<b>${esc(ctry[selIso]?.n||selIso)}</b>`);h+=pp}
+  $('crumbs').innerHTML=h};
+$('crumbs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go==='world')goWorld();else if(b.dataset.go==='region'&&selReg){selPoly=null;after(true);zoomToBox(curBounds()||selReg.bb)}else if(mode==='country'&&selPoly){selPoly=null;after(true);zoomToBox(curBounds())}else selectCountry(selIso,true)});
+const wsPill=()=>{const on=(mode==='world'||mode==='large')&&cmd>=0;$('worldShow').hidden=!on;if(on)$('wsAgg').textContent=mode==='large'?'Per state':'Per country'};
+const after=(keepPoly)=>{wsPill();if(!keepPoly){selPoly=null;kShow=10}if(mode!=='world')xToggle($('scopeBtn'),$('scopeBody'),true);$('scopeBody').scrollTop=0;$('rankBody').scrollTop=0;if(!keepPoly)xToggle($('rankBtn'),$('rankBody'),false);hover=null;hoverReg=null;tip.style.display='none';crumbs();markRow();drawChart();legend();renderRanks();schedule()};
+const goWorld=()=>{reqId++;kShow=10;mode='world';selIso=null;cfile=null;selReg=null;poly=null;cpoly=null;rShow=10;busy(false);after();animateTo(lam,view==='globe'?Math.max(-40,Math.min(40,phi)):0,1)};
+const prepRegions=f=>{for(const g of f.regions)if(!g.geo2){const gg=decode(g.geo);g.gg=gg;g.bb=llbox(gg);g.geo2=geoOf(gg);
+  let best=null,ba=-1;for(const c of g.geo2.coordinates){const a=d3.geoArea({type:'Polygon',coordinates:c});if(a>ba){ba=a;best=c}}
+  if(best){const c=d3.geoCentroid({type:'Polygon',coordinates:best});g.lab=isFinite(c[0])?c:null}}};
+const selectCountry=async(iso,force)=>{
+  if(!iso||!ctry[iso])return;
+  if(!force&&iso===selIso&&mode!=='region'){goWorld();return}
+  const my=++reqId;busy(true);
+  try{const f=await getData(`data/c/${iso}`);if(my!==reqId)return;
+    if(selIso!==iso)rShow=10;selIso=iso;selReg=null;cfile=f;prepRegions(f);
+    if(f.large){poly=null;cpoly=null;mode='large'}else{mode='country';addGrowth(f.grow);cpoly=f._p||(f._p=prepPolys(f));setPoly(cpoly)}
+    busy(false);openPanel();after();const b=curBounds();if(b)zoomToBox(b);
+  }catch(e){if(my===reqId){busy(false);$('status').textContent='Could not load polygons for this country.'}}};
+const selectRegion=async g=>{
+  const my=++reqId;
+  if(!cfile.large){selReg=g;mode='region';setPoly({xu:cpoly.xu.filter(o=>o.k===g.k),m1:cpoly.m1.filter(o=>o.k===g.k),m2:cpoly.m2.filter(o=>o.k===g.k)});after();zoomToBox(curBounds()||g.bb);return}
+  if(!(g.fx+g.f1+g.f2)){selReg=g;mode='region';poly={xu:[],m1:[],m2:[]};after();zoomToBox(g.bb);return}
+  busy(true);
+  try{const f=await getData(`data/r/${selIso}_${g.k}`);if(my!==reqId)return;
+    selReg=g;mode='region';addGrowth(f.grow);setPoly(f._p||(f._p=prepPolys(f)));busy(false);after();zoomToBox(curBounds());
+  }catch(e){if(my===reqId){busy(false);$('status').textContent='Could not load polygons for this region.'}}};
+
+/* ---------- hit testing & tooltips ---------- */
+const llAt=e=>{const ll=proj.invert([e.clientX,e.clientY]);if(!ll||!isFinite(ll[0]))return null;if(view==='globe'&&d3.geoDistance(ll,[lam,phi])>Math.PI/2)return null;return ll};
+const findPoly=ll=>{const list=layer.startsWith('x')?poly.xu:layer==='v1'?poly.m1:poly.m2,[x,y]=ll,t=4*degPerPx();
+  for(let i=list.length-1;i>=0;i--){const o=list[i],b=o.bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;if(inPoly(o.g,x,y))return o}
+  let best=null,bd=t;for(const o of list){const b=o.bb,dx=Math.max(b[0]-x,0,x-b[2]),dy=Math.max(b[1]-y,0,y-b[3]),d=Math.hypot(dx,dy);if(d<bd){bd=d;best=o}}return best};
+const findRegion=ll=>cfile?cfile.regions.find(g=>g.bb&&ll[0]>=g.bb[0]&&ll[0]<=g.bb[2]&&ll[1]>=g.bb[1]&&ll[1]<=g.bb[3]&&inPoly(g.gg,ll[0],ll[1]))||null:null;
+const findDot=(x,y)=>{let best=null,bd=7;for(const d of dots){const e=Math.hypot(d[0]-x,d[1]-y);if(e<bd){bd=e;best=d}}return best?{dot:best[2]}:null};
+const dotTip=h=>{const i=h.dot,c=ctry[PTS.iso[i]];return `<b>Xu polygon ${PTS.id[i]}</b><br><span style="color:var(--mute)">${esc(c?c.n:PTS.iso[i])}</span><table><tr><td>First footprint</td><td>${PTS.p[i]===0?'1985–90 (including by 1985)':YR[PTS.p[i]+1]}</td></tr><tr><td colspan="2">${esc(PTS.cm[i].map(j=>COM[j].n).join(', '))}</td></tr></table><span style="color:var(--mute)">Click to open this mine</span>`};
+const goMine=async i=>{const iso=PTS.iso[i],k=PTS.k[i],id=PTS.id[i];await selectCountry(iso,true);if(selIso!==iso||!cfile)return;
+  if(cfile.large){const g=cfile.regions.find(g=>g.k===k);if(!g)return;await selectRegion(g)}
+  const o=poly&&poly.xu.find(o=>o.id===id);if(o)selectPoly(o)};
+const findCircle=(x,y)=>{for(let i=circ.length-1;i>=0;i--){const o=circ[i];if(Math.hypot(o.x-x,o.y-y)<=Math.max(o.r,5))return o}return null};
+const findCell=(x,y)=>{let best=null,bd=8;for(const c of cells){if(c.iso!==selIso||c.x===undefined||!cellVal(c)||!visible(c.lon,c.lat))continue;const d=Math.hypot(c.x-x,c.y-y);if(d<bd){bd=d;best=c}}return best};
+const findCountry=ll=>{if(!ll)return null;const f=landF.find(f=>d3.geoContains(f,ll));if(!f)return null;return f.id!==undefined?N2I[f.id]:N2I['name:'+f.properties.name]};
+const showTip=(e,html)=>{tip.innerHTML=html;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;
+  tip.style.left=Math.max(4,Math.min(e.clientX+14,W-tw-6))+'px';tip.style.top=Math.max(4,e.clientY+th+20>H?e.clientY-th-12:e.clientY+14)+'px'};
+const rankOf=iso=>rankList(CL).find(o=>o.s.iso===iso);
+const circTip=o=>{const c=o.c,isR=c.k!==undefined,A=measure==='area',cs=S(c),v=o.v,Y=YR[per+1],cn=cmd<0?'':` (${esc(cmdName())})`;
+  const what=A?`Mine footprint to date${cn}`:`Mines to date${cn}`,unit=A?' km²':'';
+  const fv=x=>A?sig(x):fmt(x,0),pop=c.pop?c.pop[per]:0,mk=m=>cmode===m?' class="h"':'';
+  const rk=isR?null:rankOf(c.iso);
+  return `<b>${esc(c.n)}</b>${isR?` <span style="color:var(--mute)">${esc(c.t||'')}</span>`:''}<table>
+  <tr><td>${what}, by ${Y}</td><td>${fv(v)}${unit}</td></tr>
+  <tr${mk('share')}><td>Share of ${isR?esc(ctry[selIso].n):'world'}</td><td>${fmt(o.sh*100,o.sh<.01?2:1)}%</td></tr>
+  <tr${mk('land')}><td>Per 1,000 km² of land (${fmt(c.land||0,0)} km²)</td><td>${c.land?(A?sig(1000*v/c.land):fmt(1000*v/c.land,2)):'–'}${unit}</td></tr>
+  <tr${mk('pop')}><td>Per million people (${pop?d3.format('.3~s')(pop).replace('G','B'):'–'} in ${Y})</td><td>${pop?(A?sig(1e6*v/pop):fmt(1e6*v/pop,2)):'–'}${unit}</td></tr>
+  <tr><td>${esc(LBL[layer])}${PERIODIC.has(layer)?' '+esc(PER[per]):''}</td><td>${esc(fmtV(sval(c)))}</td></tr>
+  <tr><td>Net change ${esc(PER[per])}</td><td>${esc(fmtNet(net(c)))}</td></tr>${rk?`<tr><td>Rank (net change)</td><td>${rk.rank} of ${CL.length}</td></tr>`:''}</table><span style="color:var(--mute)">${isR?'Click for this region':'Click to open'}</span>`};
+const regTip=g0=>{const g=S(g0);return `<b>${esc(g.n)}</b> <span style="color:var(--mute)">${esc(g.t||'')}</span><table><tr><td>${esc(LBL[layer])}${PERIODIC.has(layer)?' '+esc(PER[per]):''}</td><td>${esc(fmtV(sval(g)))}</td></tr><tr><td>Net change ${esc(PER[per])}</td><td>${esc(fmtNet(net(g)))}</td></tr><tr><td>Xu extent</td><td>${fmt(g.ax,2)} km² · ${g.fx} polys</td></tr></table><span style="color:var(--mute)">Click for this region</span>`};
+const cellTip=c=>`<b>${esc(ctry[c.iso]?.n||c.iso)}</b> · 0.5° cell<table><tr><td>Footprint by ${YR[per+1]}</td><td>${fmt(c.g?c.g[per]:0,2)} km² · ${c.gn?c.gn[per]:0} mines</td></tr><tr><td>Disturbance ${esc(PER[per])}</td><td>${fmt(c.d?c.d[per]:0,3)} km²</td></tr><tr><td>Reclamation ${esc(PER[per])}</td><td>${fmt(c.r?c.r[per]:0,3)} km²</td></tr><tr><td>Xu extent</td><td>${fmt(c.ax,2)} km² · ${c.fx} polys</td></tr></table>`;
+const polyTip=o=>{
+  if(o.id===undefined)return `<b>${layer==='v1'?'Maus 2020':'Maus 2022'} polygon</b><table><tr><td>Area</td><td>${fmt(o.a,4)} km²</td></tr></table>`;
+  const sd=o.d.reduce((a,b)=>a+b,0),sr=o.r.reduce((a,b)=>a+b,0),t=o.tr||'nnn',gr=GROW[o.id];
+  const gx=gr?`<tr class="h"><td>Footprint (30 m pixels)</td><td></td></tr><tr><td>Disturbed by ${YR[per+1]}</td><td>${fmt(gr.cum[per+1],2)} of ${fmt(gr.ins,2)} km² (${fmt(gr.ins?100*gr.cum[per+1]/gr.ins:0,0)}%)</td></tr><tr><td>Already mine-like in 1985</td><td>${fmt(gr.cum[0],2)} km²</td></tr>`:'';
+  const cmx=o.cm.length?`<tr class="h"><td>Commodities (${o.cmm==='c'?'mine-level link':'0.5° grid cell'})</td><td></td></tr><tr><td colspan="2">${esc(o.cm.map(i=>COM[i].n).join(', '))}</td></tr>`:'<tr><td>Commodities</td><td>not assigned</td></tr>';
+  return `<b>Xu polygon ${o.id}</b><br><span style="color:var(--mute)">${esc(o.cn)}</span><table>${gx}${cmx}
+  <tr class="h"><td>Xu et al. figures</td><td></td></tr><tr><td>Outline area</td><td>${fmt(o.a,4)} km²</td></tr><tr><td>Status (2019–2023)</td><td>${ST[o.st]||o.st}</td></tr>
+  <tr><td>Disturbance ${esc(PER[per])}</td><td>${fmt(o.d[per],4)} km²</td></tr><tr><td>Reclamation ${esc(PER[per])}</td><td>${fmt(o.r[per],4)} km²</td></tr>
+  <tr><td>All periods: disturbance / reclamation</td><td>${fmt(sd,3)} / ${fmt(sr,3)} km²</td></tr>
+  <tr><td>Trends NDVI · bare · night light</td><td>${TR[t[0]]} · ${TR[t[1]]} · ${TR[t[2]]}</td></tr></table>`};
+const hoverAt=e=>{lastPt={clientX:e.clientX,clientY:e.clientY};
+  const ll=llAt(e);let h=null,hr=null,html='';
+  if((mode==='world'||mode==='large')&&cmd>=0&&wshow==='mines'){h=findDot(e.clientX,e.clientY);if(h)html=dotTip(h);else if(mode==='large'&&ll){hr=findRegion(ll);if(hr)html=regTip(hr)}}
+  else if(mode==='world'){h=findCircle(e.clientX,e.clientY);if(h)html=circTip(h)}
+  else if(polyMode()&&poly&&ll){h=findPoly(ll);if(h)html=polyTip(h);else if(mode==='country'){hr=findRegion(ll);if(hr)html=regTip(hr)}}
+  else if(mode==='large'){h=findCircle(e.clientX,e.clientY);hr=h?h.c:ll?findRegion(ll):null;html=h?circTip(h):hr?regTip(hr):''}
+  const ch=h!==hover||hr!==hoverReg;hover=h;hoverReg=hr;if(ch)schedule();
+  cv.style.cursor=(hr||((mode==='world'||mode==='large')&&h))?'pointer':'';
+  if(html)showTip(e,html);else tip.style.display='none'};
+const polyName=o=>o.id!==undefined?`Polygon ${o.id}`:`${layer==='v1'?'Maus 2020':'Maus 2022'} polygon`;
+const zoomPoly=(o,ms)=>{const b=o.bb,pad=Math.max(b[2]-b[0],b[3]-b[1])*.35+.002;zoomToBox([b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad],ms)};
+// a mine picked from the national view also selects its state or region, so every higher level stays in the path and the graph
+const selectPoly=o=>{
+  if(mode==='country'&&cfile&&cpoly&&o.k){const g=cfile.regions.find(g=>g.k===o.k);
+    if(g){selReg=g;mode='region';setPoly({xu:cpoly.xu.filter(x=>x.k===g.k),m1:cpoly.m1.filter(x=>x.k===g.k),m2:cpoly.m2.filter(x=>x.k===g.k)})}}
+  selPoly=o;after(true);zoomPoly(o)};
+const click=e=>{const ll=llAt(e);
+  if(polyMode()&&poly&&ll){const o=findPoly(ll);if(o){selectPoly(o);return}}
+  if((mode==='world'||mode==='large')&&cmd>=0&&wshow==='mines'){const o=findDot(e.clientX,e.clientY);if(o){goMine(o.dot);return}}
+  if(mode==='world'){const o=findCircle(e.clientX,e.clientY);if(o){selectCountry(o.c.iso);return}}
+  if(mode==='large'){const o=findCircle(e.clientX,e.clientY);if(o){selectRegion(o.c);return}}
+  if((mode==='large'||mode==='country')&&ll){const g=findRegion(ll);if(g){selectRegion(g);return}}
+  const iso=findCountry(ll);if(iso&&ctry[iso]&&iso!==selIso)selectCountry(iso)};
+
+/* ---------- panel, ribbon, menu, pages ---------- */
+const openPanel=()=>{};   // the Scope and Rankings boxes keep whatever open/closed state the user chose
+const xToggle=(btn,body,on)=>{const open=on===undefined?body.hidden:on;body.hidden=!open;body.parentElement.classList.toggle('open',open);btn.setAttribute('aria-expanded',String(open));btn.querySelector('.car').textContent=open?'˄':'˅';return open};
+$('scopeBtn').onclick=()=>{if(xToggle($('scopeBtn'),$('scopeBody')))drawChart()};
+$('rankBtn').onclick=()=>xToggle($('rankBtn'),$('rankBody'));
+$('cmdBtn').onclick=e=>{e.stopPropagation();xToggle($('cmdBtn'),$('cmdDrop'))};
+document.addEventListener('click',e=>{if(!$('cmdDrop').hidden&&!e.target.closest('#cmdBox'))xToggle($('cmdBtn'),$('cmdDrop'),false)});
+$('ribbonBtn').onclick=()=>xToggle($('ribbonBtn'),$('ribbon'));
+$('menuBtn').onclick=e=>{e.stopPropagation();const m=$('menu'),open=m.hidden;m.hidden=!open;$('menuBtn').setAttribute('aria-expanded',String(open))};
+document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu')&&e.target!==$('menuBtn')){$('menu').hidden=true;$('menuBtn').setAttribute('aria-expanded','false')}});
+const PAGES=['about','differences','datasets','table','methods'];
+const route=()=>{const h=location.hash.slice(1),on=PAGES.includes(h);$('page').classList.toggle('on',on);document.body.classList.toggle('tablepage',h==='table');
+  for(const s of document.querySelectorAll('#page section'))s.classList.toggle('on',s.dataset.p===h);
+  $('menu').hidden=true;$('menuBtn').setAttribute('aria-expanded','false');if(on){$('page').scrollTop=0;$('pageClose').focus()}};
+addEventListener('hashchange',route);
+const closePage=()=>{try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}route()};
+$('pageClose').onclick=closePage;
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  if($('page').classList.contains('on')){closePage();return}
+  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#timebar'))return;
+  if(!$('menu').hidden){$('menu').hidden=true;return}
+  if(selPoly){selPoly=null;after(true);schedule();return}
+  if(mode==='region')selectCountry(selIso,true);else if(mode!=='world')goWorld()});
+
+/* ---------- country table page ---------- */
+const ts={k:'ax',dir:-1};let rows=[],tAll=false;   // table starts with the top 10 rows; "Show all" lists every row
+const na='<span class="neg">–</span>',cellF=(v,f,d)=>f?fmt(v,d):na;
+const markRow=()=>{};
+const renderTable=()=>{
+  if(!rows.length)return;for(const r of rows){const q=S(ctry[r.iso]);r.ax=+q.ax;r.fx=+q.fx;r.a1=+q.a1;r.f1=+q.f1;r.a2=+q.a2;r.f2=+q.f2;r.pd=q.d[per];r.pr=q.r[per]}
+  const q=$('q').value.trim().toLowerCase();
+  const list=rows.filter(r=>!q||r.n.toLowerCase().includes(q)||r.iso.toLowerCase().includes(q)||r.xn.some(x=>x.toLowerCase().includes(q))).sort((a,b)=>ts.k==='n'?ts.dir*a.n.localeCompare(b.n):ts.dir*(a[ts.k]-b[ts.k]));
+  const shown=tAll||q?list:list.slice(0,10);
+  $('tmore').innerHTML=q||list.length<=10?'':tAll?'<button data-t="10">Show top 10</button>':`<button data-t="all">Show all ${list.length}</button>`;
+  document.querySelector('#tbl tbody').innerHTML=shown.map(r=>{const alt=r.xn.filter(x=>x!==r.n);
+    return `<tr data-iso="${esc(r.iso)}" tabindex="0"><td>${esc(r.n)}${alt.length?`<small>Xu: ${esc(alt.join(', '))}</small>`:''}</td><td>${cellF(r.a1,r.f1,1)}</td><td>${cellF(r.a2,r.f2,1)}</td><td>${cellF(r.ax,r.fx,1)}</td><td>${r.fx?r.fx.toLocaleString():na}</td><td>${cellF(r.pd,r.fx,2)}</td><td>${cellF(r.pr,r.fx,2)}</td></tr>`}).join('');
+  $('tcount').textContent=`${shown.length===list.length?list.length:'Top 10'} of ${list.length===rows.length?rows.length:list.length+' matching ('+rows.length+')'} countries and territories${cmd<0?'':' · '+cmdName()}`;
+  for(const th of document.querySelectorAll('#tbl th'))th.setAttribute('aria-sort',th.dataset.k===ts.k?(ts.dir<0?'descending':'ascending'):'none')};
+for(const th of document.querySelectorAll('#tbl th')){th.tabIndex=0;const go=()=>{const k=th.dataset.k;if(k===ts.k)ts.dir*=-1;else{ts.k=k;ts.dir=k==='n'?1:-1}renderTable()};th.onclick=go;th.onkeydown=e=>{if(e.key==='Enter')go()}}
+$('q').oninput=renderTable;
+$('tmore').onclick=e=>{const b=e.target.closest('button');if(!b)return;tAll=b.dataset.t==='all';renderTable()};
+const pickRow=e=>{const tr=e.target.closest('tr');if(!tr||!tr.dataset.iso)return;closePage();selectCountry(tr.dataset.iso,true)};
+document.querySelector('#tbl tbody').addEventListener('click',pickRow);document.querySelector('#tbl tbody').addEventListener('keydown',e=>{if(e.key==='Enter')pickRow(e)});
+
+/* ---------- load ---------- */
+let D0={};
+Promise.all([getData('data/data'),getData('data/world')]).then(([d,w])=>{D0=d;
+  R=d.R;ctry=d.countries;PER=d.periods.map(String);G=d.global;N2I=d.n2i||{};
+  for(const [iso,c] of Object.entries(ctry)){c.iso=iso;c.n=String(c.n)}CL=Object.values(ctry);
+  const arr=v=>Array.isArray(v)?v.map(Number):null;
+  cells=d.cells.map(r=>({lon:(r[0]+.5)*R,lat:(r[1]+.5)*R,a1:+r[2],f1:+r[3],a2:+r[4],f2:+r[5],ax:+r[6],fx:+r[7],iso:String(r[8]),d:arr(r[9]),r:arr(r[10]),nd:arr(r[11]),nr:arr(r[12]),g:arr(r[13]),gn:arr(r[14])}));
+  cells.sort((a,b)=>Math.max(b.a1,b.a2,b.ax)-Math.max(a.a1,a.a2,a.ax));
+  maxL.areaarea=d3.max(cells,c=>Math.max(c.a1,c.a2,c.ax,Math.abs(c.a2-c.a1)));maxL.areacount=d3.max(cells,c=>Math.max(c.f1,c.f2,c.fx,Math.abs(c.f2-c.f1)));
+  maxL.xgarea=d3.max(cells,c=>c.g?d3.max(c.g):0);maxL.xgcount=d3.max(cells,c=>c.gn?d3.max(c.gn):0);
+  maxL.xdarea=d3.max(cells,c=>c.d?d3.max(c.d):0);maxL.xrarea=d3.max(cells,c=>c.r?d3.max(c.r):0);
+  maxL.xdcount=d3.max(cells,c=>c.nd?d3.max(c.nd):0);maxL.xrcount=d3.max(cells,c=>c.nr?d3.max(c.nr):0);
+  land=topojson.feature(w,w.objects.countries);landF=land.features;borders=topojson.mesh(w,w.objects.countries,(a,b)=>a!==b);
+  rows=CL.map(c=>({iso:c.iso,n:c.n,a1:+c.a1,f1:+c.f1,a2:+c.a2,f2:+c.f2,ax:+c.ax,fx:+c.fx,d:c.d.map(Number),r:c.r.map(Number),xn:(c.xn||[]).map(String)}));
+  for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===measure);
+  for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',b.dataset.l===layer);
+  for(const b of document.querySelectorAll('[data-cm]'))b.setAttribute('aria-pressed',b.dataset.cm===cmode);
+  for(const b of document.querySelectorAll('[data-bg]'))b.setAttribute('aria-pressed',b.dataset.bg===bg);
+  COM=d.commodities||[];$('cmd').innerHTML='<option value="-1">All mines</option>'+COM.map((c,i)=>`<option value="${i}">${esc(c.n)} — ${fmt(c.fx,0)} mines, ${fmt(c.ax,0)} km²</option>`).join('');
+  fit();setPer(24);crumbs();route();
+}).catch(()=>{$('status').textContent='The data files could not be loaded. Keep index.html together with its data and vendor folders.'});
+addEventListener('resize',()=>{fit();drawChart()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{schedule();drawChart()});
+new MutationObserver(()=>{schedule();drawChart()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+}
+</script>
+
+</body>
+</html>
