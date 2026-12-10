@@ -1098,7 +1098,7 @@ const GT=[['State-based conflict','#b71c1c'],['Non-state conflict','#ef6c00'],['
 const PTC=['#fff5d6','#fdd49e','#fc8d59','#d7301f','#7f0000'];
 const ptsVal=(iso,y,k)=>{const r=EV&&EV.PT&&EV.PT[iso];if(!r)return null;const o=r.find(a=>a[0]===y);return o&&o[k]!=null?o[k]:null};
 const ucVal=(iso,y)=>{const r=EV&&EV.UC&&EV.UC[iso];if(!r)return null;const o=r.find(a=>a[0]===y);return o?o[1]+o[2]+o[3]:null};
-const vShadeDraw=()=>{if(!vAct()||!V.sh||!EV||!EV.PT)return;const y=curY();
+const vShadeDraw=()=>{if(!vAct()||!V.sh||!EV||!EV.PT||mode!=='world')return;const y=curY();
   for(const f of landF){const iso=isoF(f);let c=null;
     if(V.sh==='uc'){const v=ucVal(iso,y);if(v==null)continue;c=v<=0?'#f3efe9':d3.interpolateRgb('#fde0c5','#67000d')(Math.min(1,Math.log10(1+v)/5))}
     else{const v=ptsVal(iso,y,VSH[V.sh][1]);if(v==null)continue;c=PTC[v-1]}
@@ -1120,11 +1120,12 @@ const vCharts=iso=>{if(!EV||!EV.PT||!iso)return '';const nm=esc(ctry[iso]?.n||is
     h+=`<div><h3>UCDP organized-violence deaths, ${nm}</h3><p class="sub">Best estimates per year, 1989 onward</p>${supChart(L)}${vKey(L)}</div>`}
   return h?`<div class="vcharts">${h}</div><p class="sub">Sources: Gibney et al., Political Terror Scale 1976–2024 (2025 release); UCDP Organized Violence country-year dataset 26.1 and Georeferenced Event Dataset 26.1.</p>`:''};
 const vLegend=()=>{if(!vAct())return;const L=$('legendItems');let h='';
-  if(V.sh&&V.sh!=='uc')h+=`<span class="evlgd">${esc(VSH[V.sh][0])}:</span>`+PTC.map((c,i)=>`<span><i style="background:${c}"></i>${i+1}</span>`).join('');
-  if(V.sh==='uc')h+=`<span style="display:inline-flex;align-items:center;gap:6px">UCDP organized-violence deaths: 1<i style="width:110px;height:9px;border-radius:2px;background:linear-gradient(90deg,#fde0c5,#67000d)"></i>100,000+</span><span><i style="background:#f3efe9"></i>0</span>`;
+  if(V.sh&&mode!=='world')h+='<span class="evlgd">Country shading shows at the world view; this country\'s scores are in the charts below the map.</span>';
+  else if(V.sh&&V.sh!=='uc')h+=`<span class="evlgd">${esc(VSH[V.sh][0])}:</span>`+PTC.map((c,i)=>`<span><i style="background:${c}"></i>${i+1}</span>`).join('');
+  if(V.sh==='uc'&&mode==='world')h+=`<span style="display:inline-flex;align-items:center;gap:6px">UCDP organized-violence deaths: 1<i style="width:110px;height:9px;border-radius:2px;background:linear-gradient(90deg,#fde0c5,#67000d)"></i>100,000+</span><span><i style="background:#f3efe9"></i>0</span>`;
   if(V.ged)h+='<span class="evlgd">UCDP events (inside a country; size = deaths):</span>'+GT.map(([n,c])=>`<span><i style="background:${c};border-radius:50%"></i>${n}</span>`).join('');
   if(h)L.insertAdjacentHTML('beforeend',h)};
-const vHTML=p=>`<div class="ctlLab">Country shading</div>${[['','None'],['A','Political Terror Scale (Amnesty)'],['H','Political Terror Scale (Human Rights Watch, 2013 on)'],['S','Political Terror Scale (US State Dept.)'],['uc','UCDP organized-violence deaths (1989 on)']].map(([v,l])=>`<label><input type="radio" name="${p}vsh" data-vsh="${v}"${V.sh===v?' checked':''}>${l}</label>`).join('')}
+const vHTML=p=>`<div class="ctlLab">Country shading (world view only; scores are country-wide)</div>${[['','None'],['A','Political Terror Scale (Amnesty)'],['H','Political Terror Scale (Human Rights Watch, 2013 on)'],['S','Political Terror Scale (US State Dept.)'],['uc','UCDP organized-violence deaths (1989 on)']].map(([v,l])=>`<label><input type="radio" name="${p}vsh" data-vsh="${v}"${V.sh===v?' checked':''}>${l}</label>`).join('')}
   <div class="ctlLab">UCDP events</div><label><input type="checkbox" data-vged${V.ged?' checked':''}>Show events when a country is open (1989–2025)</label>${GT.map(([n,c],i)=>`<label style="padding-left:16px"><input type="checkbox" data-vgt="${i}"${V.gOff.has(i)?'':' checked'}><i style="background:${c};border-radius:50%"></i>${n}</label>`).join('')}`;
 const vNow=()=>{const n=(V.sh?1:0)+(V.ged?1:0);return n?n+' on':'off'};
 const vRender=()=>{for(const [p,id,nw] of [['c','vdDrop','vdNow'],['p','pjVDrop','pjVNow']]){if($(id))$(id).innerHTML=vHTML(p);if($(nw))$(nw).textContent=vNow()}};
