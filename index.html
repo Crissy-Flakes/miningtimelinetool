@@ -395,6 +395,7 @@ body{overflow:auto!important;overflow-x:hidden!important}
 #flDirTog[hidden]{display:none}
 #tbRight #projBtn{height:40px;padding:0 clamp(8px,1vw,14px);font:600 clamp(12px,1vw,14px) 'IBM Plex Sans',sans-serif;cursor:pointer;background:var(--card);border:1px solid var(--rule);border-top:2px solid var(--ink);color:var(--ink)}
 #tbRight #projBtn[aria-pressed=true]{color:var(--ore);border-top-color:var(--ore)}
+#ctlChain{display:flex;flex-direction:column;gap:4px;min-width:240px}#ctlChain[hidden]{display:none}#ctlChain label{display:flex;gap:6px;align-items:center;font-size:12.5px}#ctlChain label i{width:10px;height:10px;display:inline-block;flex:none}
 #ctlProj{display:flex;flex-direction:column;gap:5px;min-width:230px}#ctlProj[hidden]{display:none}
 #ctlProj .ctlDrop{max-height:46vh;overflow:auto}
 .pjList .fam{font-size:11px;font-weight:600;color:var(--mute);margin:6px 0 2px;text-transform:uppercase;letter-spacing:.04em}
@@ -477,6 +478,19 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
    <div id="tlLDrop" class="ctlDrop" hidden><div class="evAll"><button data-tlall="1">Select all</button><button data-tlall="0">Deselect all</button></div><div id="tlLList"></div></div>
    <button class="ctlDd" id="tlSBtn" aria-expanded="false" aria-controls="tlSDrop">Country shading <span id="tlSNow"></span> ˅</button>
    <div id="tlSDrop" class="ctlDrop" hidden></div></div>
+  <div id="ctlChain" hidden>
+   <div class="pjHead"><b id="chTitle">Supply chain</b><button id="chExit" aria-label="Close preview" title="Close preview">×</button></div>
+   <div class="ctlLab">Show suppliers and ore sources in countries with</div>
+   <div class="evTog" style="flex-wrap:wrap"><button data-chf="and" aria-pressed="true">Terror and contention</button><button data-chf="or" aria-pressed="false">Either</button><button data-chf="all" aria-pressed="false">All</button></div>
+   <div class="ctlLab">Metals on the list</div><div id="chMetals"></div>
+   <div class="ctlLab">Layers</div>
+   <label><input type="checkbox" id="ch_ore" checked><i style="background:#c62828"></i>Ore trade to the refiners' countries</label>
+   <label><input type="checkbox" id="ch_mines" checked><i style="background:#8d6e63;border-radius:50%"></i>Mines in the ore-source countries</label>
+   <label><input type="checkbox" id="ch_hq" checked><i style="background:#7b3fa0"></i>Refiners → headquarters</label>
+   <label><input type="checkbox" id="ch_ev" checked><i style="background:#ad1457;transform:rotate(45deg) scale(.8)"></i>Contention records in those countries</label>
+   <button class="ctlDd" id="chVBtn" aria-expanded="false" aria-controls="chVDrop">Terror and violence <span id="chVNow">off</span> ˅</button>
+   <div id="chVDrop" class="ctlDrop" hidden></div>
+  </div>
   <div id="ctlProj" hidden>
    <div class="pjHead"><b>Project</b><button id="pjSaveBtn" aria-expanded="false" aria-controls="pjSaveDrop">Save</button><button id="pjExit2" aria-label="Close project" title="Close project and go back to the map">×</button></div>
    <div id="pjSaveDrop" class="ctlDrop" hidden><small>Saved in this browser only. Choose a slot:</small><div id="pjSlots"></div><small id="pjSaveMsg" role="status"></small></div>
@@ -889,6 +903,7 @@ const draw=()=>{
     if(view==='globe'){ctx.beginPath();path(graticule);ctx.strokeStyle=css('--rule');ctx.lineWidth=.5;ctx.stroke()}}
   if(land){if(!img){ctx.beginPath();path(land);ctx.fillStyle=css('--land');ctx.fill()}ctx.beginPath();path(borders);ctx.strokeStyle=img?'rgba(255,255,255,.55)':css('--edge');ctx.lineWidth=img?.8:.6;ctx.stroke()}
   if(devOn&&AP)drawApple();
+  if(sec==='chain'){vShadeDraw();chDraw();drawGed();drawEv();return}
   if(sec==='proj'){teleShadeDraw();vShadeDraw();if(minesOn)projDots();drawTele();projDrawFl();drawGed();drawEv();return}
   teleShadeDraw();vShadeDraw();
   if(!showMines()){drawTele();drawFl();drawGed();drawEv();return}
@@ -1002,7 +1017,7 @@ let lastPt=null;
 let uiHold=false,uiPend=false;
 document.addEventListener('pointerdown',e=>{if(e.target!==cv&&e.target.closest&&e.target.closest('#below,#page,#topbar,#evCtl,#evFeed'))uiHold=true},true);
 addEventListener('pointerup',()=>{if(uiHold){uiHold=false;if(uiPend){uiPend=false;setTimeout(refresh,0)}}},true);
-const refresh=()=>{schedule();if(uiHold){uiPend=true;return}drawChart();if(devOn&&AP)apRender();if(teleAct()&&TL)teleRender();if(sec==='proj')pjRender();legend();renderTable();renderRanks();
+const refresh=()=>{schedule();if(uiHold){uiPend=true;return}drawChart();if(devOn&&AP)apRender();if(teleAct()&&TL)teleRender();if(sec==='proj')pjRender();if(sec==='chain')chRender();legend();renderTable();renderRanks();
   if(lastPt&&!drag&&tip.style.display==='block')requestAnimationFrame(()=>requestAnimationFrame(()=>{if(lastPt&&!drag)hoverAt(lastPt)}))};
 const setLayer=l=>{layer=l;for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',b.dataset.l===l);hover=null;refresh()};
 for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>setLayer(b.dataset.l);
@@ -1041,11 +1056,12 @@ $('back').onclick=()=>{stopPlay();setT(ti>0?ti-1:tMax())};$('fwd').onclick=()=>{
 let drawTele=()=>{};let teleRender=()=>{$('teleBox').innerHTML='<p class="hint">Telecommunication layers are being added.</p>'};
 let sec='mine',ti=24,SY=null,teleMines=false,minesOn=true;
 const yrs=(a,b)=>{const o=[];for(let y=a;y<=b;y++)o.push(y);return o};
-const SECY={cont:yrs(1970,2026),trade:yrs(1995,2024),tele:yrs(1990,2026),proj:yrs(1970,2026)};
+const SECY={cont:yrs(1970,2026),trade:yrs(1995,2024),tele:yrs(1990,2026),proj:yrs(1970,2026),chain:yrs(1995,2024)};
 const SECT={mine:['',''],
   cont:['Contention','Mines and their commodities with documented conflicts and human-rights records: killings, repression, accidents and tailings failures, pollution, displacement, child and forced labour. Each year on the timeline adds that year’s records; larger diamonds are the current year.'],
   trade:['Trade','Mines and their commodities with the routes they travel: arrows from exporter to importer for the selected commodity, red for ores and concentrates, blue for refined or processed metal, purple for intermediate chemicals. Arrow width is the route’s share of world trade in that product; routes kept from the year before change width, new routes grow out to their destination.'],
   proj:['Project',''],
+  chain:['Supply chain',''],
   tele:['Telecommunication','Telecommunication networks and the devices that use them. Use the Layers and Country shading menus at the top left of the map; the Mining layer button adds the mines, which start switched off here.']};
 const showMines=()=>minesOn;
 const tMax=()=>sec==='mine'?YR.length-2:SY.length-1;
@@ -1065,7 +1081,7 @@ for(const id of ['ribbonBtn','cmdBtn','menuBtn'])$(id).addEventListener('click',
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select')&&e.target.id!=='speed')stopPlay()},true);
 /* ---------- Political Terror Scale and UCDP: country shading, country-level events, charts ---------- */
 const V={sh:'',ged:false,gOff:new Set()};
-const vAct=()=>sec==='cont'||sec==='proj';
+const vAct=()=>sec==='cont'||sec==='proj'||sec==='chain';
 const VSH={A:['Political Terror Scale, Amnesty International reports',1],H:['Political Terror Scale, Human Rights Watch reports',2],S:['Political Terror Scale, US State Department reports',3],uc:['UCDP organized-violence deaths',0]};
 const GT=[['State-based conflict','#b71c1c'],['Non-state conflict','#ef6c00'],['One-sided violence (against civilians)','#4a148c']];
 const PTC=['#fff5d6','#fdd49e','#fc8d59','#d7301f','#7f0000'];
@@ -1100,24 +1116,74 @@ const vLegend=()=>{if(!vAct())return;const L=$('legendItems');let h='';
 const vHTML=p=>`<div class="ctlLab">Country shading</div>${[['','None'],['A','Political Terror Scale (Amnesty)'],['H','Political Terror Scale (Human Rights Watch, 2013 on)'],['S','Political Terror Scale (US State Dept.)'],['uc','UCDP organized-violence deaths (1989 on)']].map(([v,l])=>`<label><input type="radio" name="${p}vsh" data-vsh="${v}"${V.sh===v?' checked':''}>${l}</label>`).join('')}
   <div class="ctlLab">UCDP events</div><label><input type="checkbox" data-vged${V.ged?' checked':''}>Show events when a country is open (1989–2025)</label>${GT.map(([n,c],i)=>`<label style="padding-left:16px"><input type="checkbox" data-vgt="${i}"${V.gOff.has(i)?'':' checked'}><i style="background:${c};border-radius:50%"></i>${n}</label>`).join('')}`;
 const vNow=()=>{const n=(V.sh?1:0)+(V.ged?1:0);return n?n+' on':'off'};
-const vRender=()=>{for(const [p,id,nw] of [['c','vdDrop','vdNow'],['p','pjVDrop','pjVNow']]){if($(id))$(id).innerHTML=vHTML(p);if($(nw))$(nw).textContent=vNow()}};
+const vRender=()=>{for(const [p,id,nw] of [['c','vdDrop','vdNow'],['p','pjVDrop','pjVNow'],['h','chVDrop','chVNow']]){if($(id))$(id).innerHTML=vHTML(p);if($(nw))$(nw).textContent=vNow()}};
 const vChanged=()=>{if(!EV)evLoad();vRender();schedule();legend();renderEv();if(sec==='proj')pjRender()};
-for(const id of ['vdDrop','pjVDrop'])$(id).addEventListener('change',e=>{e.stopPropagation();const d=e.target.dataset;
+for(const id of ['vdDrop','pjVDrop','chVDrop'])$(id).addEventListener('change',e=>{e.stopPropagation();const d=e.target.dataset;
   if(d.vsh!==undefined)V.sh=d.vsh;else if('vged' in d)V.ged=e.target.checked;else if(d.vgt!==undefined){const i=+d.vgt;if(e.target.checked)V.gOff.delete(i);else V.gOff.add(i)}else return;vChanged()});
-for(const [b,d] of [['vdBtn','vdDrop'],['pjVBtn','pjVDrop']])$(b).addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$(d).hidden;closeDrops();if(typeof pjClose==='function')pjClose();vRender();$(d).hidden=!open;$(b).setAttribute('aria-expanded',String(open))});
-document.addEventListener('click',e=>{if(!e.target.closest('#evCtl'))for(const [b,d] of [['vdBtn','vdDrop'],['pjVBtn','pjVDrop']])if(!$(d).hidden){$(d).hidden=true;$(b).setAttribute('aria-expanded','false')}});
-$('play').addEventListener('click',()=>{for(const d of ['vdDrop','pjVDrop'])$(d).hidden=true},true);
+for(const [b,d] of [['vdBtn','vdDrop'],['pjVBtn','pjVDrop'],['chVBtn','chVDrop']])$(b).addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$(d).hidden;closeDrops();if(typeof pjClose==='function')pjClose();vRender();$(d).hidden=!open;$(b).setAttribute('aria-expanded',String(open))});
+document.addEventListener('click',e=>{if(!e.target.closest('#evCtl'))for(const [b,d] of [['vdBtn','vdDrop'],['pjVBtn','pjVDrop'],['chVBtn','chVDrop']])if(!$(d).hidden){$(d).hidden=true;$(b).setAttribute('aria-expanded','false')}});
+$('play').addEventListener('click',()=>{for(const d of ['vdDrop','pjVDrop','chVDrop'])$(d).hidden=true},true);
+
+/* ---------- Supply-chain previews (Apple; Tesla once its list is available) ---------- */
+const CHN={co:null,off:new Set(),filt:'and',ore:true,mines:true,ev:true,hq:true};
+const chCo=()=>AP&&AP.CH&&CHN.co?AP.CH[CHN.co]:null;
+const chMetals=()=>{const c=chCo();if(!c)return [];return [...new Set(c.s.map(s=>s[1]))].sort()};
+const chCi=m=>COM.findIndex(x=>x.n===m);
+const ptsMax=(iso,y)=>{const r=EV&&EV.PT&&EV.PT[iso];if(!r)return null;let best=null;for(const a of r){if(a[0]>y)continue;const v=Math.max(a[1]||0,a[2]||0,a[3]||0);if(v&&(!best||a[0]>=best[0]))best=[a[0],v]}return best};
+let CIDX=null;const contN=(iso,ci,y)=>{if(!EV)return 0;if(!CIDX){CIDX={};for(const r of EV.R)for(const c of r.c){const k=r.i+'|'+c;(CIDX[k]=CIDX[k]||[]).push(r.y==null?-1:r.y)}}const a=CIDX[iso+'|'+ci];if(!a)return 0;let n=0;for(const v of a)if(v<=y)n++;return n};
+const chFlag=(iso,ci,y)=>{const p=ptsMax(iso,y),t=!!(p&&p[1]>=4),c=contN(iso,ci,y)>0;return {p,t,c,n:contN(iso,ci,y),ok:CHN.filt==='all'?true:CHN.filt==='or'?(t||c):(t&&c)}};
+const CHF={};
+const chLoadFlows=()=>supLoad().then(()=>{for(const m of chMetals()){const c=chCi(m);if(c<0||CHF[c]!==undefined)continue;CHF[c]=null;const k=String(c);supFile(k).then(f=>{CHF[c]=f&&f.k[k]&&f.k[k].F?f.k[k].F:false;schedule();chRender()})}});
+let chMemo=null;const chBuild=()=>{const c=chCo();if(!c||!EV)return null;const mk=[CHN.co,CHN.filt,[...CHN.off].join(),curY(),Object.values(CHF).filter(Boolean).length].join('#');if(chMemo&&chMemo.k===mk)return chMemo.v;const v=chBuild0(c);chMemo={k:mk,v};return v};
+const chBuild0=c=>{const y=curY(),ty=Math.max(1995,Math.min(2024,y)),sm=new Map(),ore=[],src=new Set(),cs=new Set();
+  for(const s of c.s){if(CHN.off.has(s[1]))continue;const ci=chCi(s[1]),f=chFlag(s[2],ci,y);if(!f.ok)continue;const k=s[2]+'|'+s[1];if(!sm.has(k))sm.set(k,{iso:s[2],m:s[1],ci,f,list:[]});sm.get(k).list.push(s[0]);cs.add(s[2])}
+  for(const g of sm.values()){const F=CHF[g.ci];if(!F)continue;for(const a of (F.y[String(ty)]||[])){if(FLK(F.g[a[0]])!=='ore')continue;const tot=a[1]||1;
+    for(const r of a.slice(2)){if(r[1]!==g.iso)continue;const f=chFlag(r[0],g.ci,y);if(!f.ok)continue;ore.push({a:r[0],b:g.iso,q:r[2],v:r[3],y:ty,c:g.ci,gl:F.g[a[0]][0],k:'ore',sh:Math.min(1,r[2]/tot),f});src.add(r[0])}}}
+  return {sm:[...sm.values()],ore,src,cs,ty}};
+let chMk=[];
+const chDraw=()=>{chMk=[];const c=chCo(),B=chBuild();if(!c||!B)return;flCent.HQ=c.hq;
+  if(CHN.mines&&PTS){const r=Math.max(1.6,Math.min(4.5,1.2*Math.sqrt(zk))),cis=new Set(B.sm.map(g=>g.ci));
+    for(let i=0;i<PTS.id.length;i++){if(!B.src.has(PTS.iso[i]))continue;const cm=PTS.cm[i].find(x=>cis.has(x));if(cm===undefined)continue;
+      if(!B.ore.some(o=>o.a===PTS.iso[i]&&o.c===cm))continue;const lo=PTS.lon[i],la=PTS.lat[i];if(!visible(lo,la))continue;const q=P(lo,la);if(!q)continue;
+      ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle='#8d6e63';ctx.globalAlpha=.8;ctx.fill()}ctx.globalAlpha=1}
+  if(CHN.ore)for(const o of B.ore.sort((a,b)=>b.q-a.q))flArrow(o,1,flW(o.sh),1,null);
+  if(CHN.hq){const by=new Map();for(const g of B.sm){const k=g.iso;if(!by.has(k))by.set(k,[]);by.get(k).push(g)}
+    for(const [iso,gs] of by){const n=d3.sum(gs,g=>g.list.length);flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},1,Math.min(14,1.4+1.3*Math.sqrt(n)),1,null)}}
+  for(const g of B.sm){const p=flPt(g.iso);if(!p||!visible(p[0],p[1]))continue;const q=P(p[0],p[1]);if(!q)continue;const ms=chMetals(),k=ms.indexOf(g.m),ang=k/ms.length*6.283,dx=Math.cos(ang)*14,dy=Math.sin(ang)*14,s=5+Math.sqrt(g.list.length)*2;
+    const x=q[0]+dx,yy=q[1]+dy;ctx.fillStyle=pjColorM(g.m);ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.fillRect(x-s,yy-s,2*s,2*s);ctx.strokeRect(x-s,yy-s,2*s,2*s);
+    ctx.fillStyle='#fff';ctx.font='600 10px IBM Plex Sans,sans-serif';ctx.textAlign='center';ctx.fillText(String(g.list.length),x,yy+3.5);chMk.push([x,yy,s+2,g])}
+  const h=P(c.hq[0],c.hq[1]);if(h&&visible(c.hq[0],c.hq[1])){ctx.beginPath();ctx.arc(h[0],h[1],7,0,7);ctx.fillStyle='#111';ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=css('--ink');ctx.font='600 12px IBM Plex Sans,sans-serif';ctx.textAlign='left';ctx.fillText(c.n+' headquarters',h[0]+10,h[1]+4);chMk.push([h[0],h[1],9,{hqn:c.hqn,n:c.n}])}};
+const MCOL={Cobalt:'#1565c0',Lithium:'#00897b',Gold:'#c9a227',Tin:'#6d4c41',Tantalum:'#5e35b1',Tungsten:'#455a64'};
+const pjColorM=m=>MCOL[m]||'#555';
+const chTipF=g=>{const y=curY(),p=g.f.p;return `<b>${esc(g.m)} smelters and refiners in ${esc(flName(g.iso))}</b> (${g.list.length})<br>${g.list.slice(0,12).map(esc).join('<br>')}${g.list.length>12?`<br>… and ${g.list.length-12} more`:''}<br><br>Political Terror Scale, highest of the three sources: <b>${p?p[1]:'no score'}</b>${p&&p[0]!==y?` (${p[0]})`:''}<br>Contention records for ${esc(g.m)} in ${esc(flName(g.iso))} up to ${y}: <b>${g.f.n}</b>`};
+const chFind=(x,y)=>{for(let i=chMk.length-1;i>=0;i--){const m=chMk[i];if(Math.abs(m[0]-x)<=m[2]&&Math.abs(m[1]-y)<=m[2])return m[3]}return null};
+const hqTip=f=>`<b>${esc(flName(f.a))} → ${esc(chCo().n)} headquarters</b><br>${f.hq.map(g=>`<span style="color:${pjColorM(g.m)}">■</span> ${esc(g.m)}: ${g.list.length} smelter${g.list.length>1?'s or refiners':' or refiner'}`).join('<br>')}<br><small>Listed in ${esc(chCo().n)}'s smelter and refiner list; the arrow shows the listed link, not a shipment</small>`;
+const chCtl=()=>{if(sec!=='chain')return;const c=chCo();$('chTitle').textContent=c?c.n+' supply chain':'Supply chain';
+  $('chMetals').innerHTML=chMetals().map(m=>`<label><input type="checkbox" data-chm="${esc(m)}"${CHN.off.has(m)?'':' checked'}><i style="background:${pjColorM(m)}"></i>${esc(m)}</label>`).join('');
+  for(const b of document.querySelectorAll('[data-chf]'))b.setAttribute('aria-pressed',String(b.dataset.chf===CHN.filt));
+  for(const k of ['ore','mines','ev','hq'])$('ch_'+k).checked=CHN[k]};
+const chRender=()=>{if(sec!=='chain')return;const c=chCo(),B=chBuild();if(!c){$('secIntro').innerHTML='<p class="hint">Loading…</p>';return}if(!B){$('secIntro').innerHTML='<p class="hint">Loading records…</p>';return}
+  const crit=CHN.filt==='and'?'both a Political Terror Scale score of 4 or 5 and at least one contention record for that metal':CHN.filt==='or'?'a Political Terror Scale score of 4 or 5 or at least one contention record for that metal':'no filter (all listed)';
+  let h=`<p>Smelters and refiners from ${esc(c.n)}'s list are placed in their country (the list gives no addresses). Shown: those in countries with ${crit}, in ${curY()}. The same test is applied to the countries that ship ore to them (CEPII BACI, ores and concentrates, ${B.ty}; only the 25 largest routes per product and year are in the site's trade data). Brown dots are mines of those metals in the ore-source countries.</p>`;
+  h+=`<h3>Smelters and refiners shown (${d3.sum(B.sm,g=>g.list.length)} of ${c.s.length})</h3><table class="fltab"><thead><tr><th>Metal</th><th>Country</th><th>Smelters/refiners</th><th>PTS</th><th>Contention records</th></tr></thead><tbody>${B.sm.sort((a,b)=>a.m.localeCompare(b.m)||b.list.length-a.list.length).map(g=>`<tr><td><span style="color:${pjColorM(g.m)}">■</span> ${esc(g.m)}</td><td>${esc(flName(g.iso))}</td><td>${g.list.map(esc).join('; ')}</td><td>${g.f.p?g.f.p[1]:'–'}</td><td>${g.f.n}</td></tr>`).join('')||'<tr><td colspan="5">None meet the test this year</td></tr>'}</tbody></table>`;
+  h+=`<h3>Ore shipped to those countries, ${B.ty}</h3><table class="fltab"><thead><tr><th>Metal</th><th>From → to</th><th>Tonnes</th><th>PTS (source)</th><th>Contention records (source)</th></tr></thead><tbody>${B.ore.sort((a,b)=>b.q-a.q).map(o=>`<tr><td>${esc(COM[o.c].n)}</td><td>${esc(flName(o.a))} → ${esc(flName(o.b))}</td><td>${sig(o.q)}</td><td>${o.f.p?o.f.p[1]:'–'}</td><td>${o.f.n}</td></tr>`).join('')||'<tr><td colspan="5">No ore routes meet the test in the trade data</td></tr>'}</tbody></table>`;
+  h+=`<p class="sub">Source: <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.src)}</a>. Political Terror Scale 1976–2024; contention records are this site's records (EJAtlas, WISE, US DOL, curated).</p>`;
+  if(mode!=='world'&&selIso)h+=vCharts(selIso);$('secIntro').innerHTML=h};
+const chStart=co=>{CHN.co=co;CHN.off.clear();setSec('chain')};
+$('ctlChain').addEventListener('change',e=>{const t=e.target,d=t.dataset;if(d.chm){if(t.checked)CHN.off.delete(d.chm);else CHN.off.add(d.chm)}else if(t.id&&t.id.startsWith('ch_')){CHN[t.id.slice(3)]=t.checked;if(t.id==='ch_ev'){evOn=CHN.ev;renderFeed()}}else return;chLoadFlows();chCtl();chRender();schedule();legend()});
+$('ctlChain').addEventListener('click',e=>{const b=e.target.closest('[data-chf]');if(!b)return;e.stopPropagation();CHN.filt=b.dataset.chf;chCtl();chRender();renderFeed();schedule()});
+$('chExit').addEventListener('click',()=>setSec('mine'));
 
 /* ---------- Projects: an empty map built up from devices, commodities and layers ---------- */
 const PJINF=[['cab','Submarine cables',['Iron','Aluminium','Copper','Germanium','Silica'],'Steel armour wires, aluminium water barrier, copper or aluminium tube (cable cross-section, Univ. of Alaska Fairbanks physics course page); germanium-doped silica glass fibre core (USGS Fact Sheet 2015-3011)'],
   ['dc','Data centres',['Silver','Gold','Copper','Tin','Tantalum','Platinum Group Element','Aluminium','Arsenic','Fluorspar','Gallium','Germanium','Indium','Silica','Barite','Borates','Rare Earth Element'],'USGS, Key Minerals in Data Centers infographic (2025): server boards, heat sinks, semiconductors, magnets and storage. Palladium and platinum shown as Platinum Group Element, silicon as Silica, boron as Borates']];
 const PJ={inf:new Set(),comOff:new Set(),dev:new Set(),com:new Set(),devMin:true,trade:false,cont:false,only:true,tele:false,kinds:new Set(['ore','mid','ref']),cty:'',dir:'both'},PJF={};
 const teleAct=()=>sec==='tele'||(sec==='proj'&&PJ.tele);
-const feedAct=()=>sec==='cont'||(sec==='proj'&&PJ.cont);
+const feedAct=()=>sec==='cont'||(sec==='proj'&&PJ.cont)||(sec==='chain'&&CHN.ev);
 const APC={'Aluminum':'Aluminium','Steel (iron)':'Iron','Rare earth elements':'Rare Earth Element','Rare earths (Nd, Pr, Dy, Tb)':'Rare Earth Element','Palladium':'Platinum Group Element','Chromium':'Chromite','Barium (barite)':'Barite'};
 const pjDevCom=()=>{const o=new Set();if(!PJ.devMin)return o;for(const k of PJ.inf){const t=PJINF.find(x=>x[0]===k);if(t)for(const n of t[2]){const ci=COM.findIndex(x=>x.n===n);if(ci>=0)o.add(ci)}}if(!AP)return o;for(const i of PJ.dev){for(const k of AP.dev[i][4]){const n=AP.minerals[k],c=APC[n]||n,ci=COM.findIndex(x=>x.n===c);if(ci>=0)o.add(ci)}}return o};
 const pjSet=()=>{const o=new Set(PJ.com);for(const c of pjDevCom())if(!PJ.comOff.has(c))o.add(c);return o};
-const evCmdOK=r=>{if(sec==='proj'){if(!PJ.only)return true;const S=pjSet();return S.size>0&&r.c.some(c=>S.has(c))}return cmd<0||r.c.includes(cmd)};
+const evCmdOK=r=>{if(sec==='chain'){const B=chBuild();if(!B)return false;return (B.cs.has(r.i)||B.src.has(r.i))&&B.sm.some(g=>r.c.includes(g.ci))}if(sec==='proj'){if(!PJ.only)return true;const S=pjSet();return S.size>0&&r.c.some(c=>S.has(c))}return cmd<0||r.c.includes(cmd)};
 const PCOL=['#c9741c','#1565c0','#2e7d32','#8e24aa','#c62828','#00838f','#6d4c41','#ef6c00','#5e35b1','#558b2f','#ad1457','#37474f'];
 const pjColor=ci=>{const a=[...pjSet()].sort((x,y)=>x-y);return PCOL[Math.max(0,a.indexOf(ci))%PCOL.length]};
 const pjReset=()=>{PJ.inf.clear();PJ.dev.clear();PJ.com.clear();PJ.comOff.clear();PJ.trade=PJ.cont=PJ.tele=false;PJ.cty='';PJ.dir='both';flLastY=null;flAnim={t0:performance.now(),prevY:null};
@@ -1200,7 +1266,7 @@ const pjApply=async st=>{if(sec!=='proj')setSec('proj');if(!AP)AP=await getData(
 const pjSaveTo=k=>{const a=pjSaved();a[k]=pjState();try{localStorage.setItem(PJKEY,JSON.stringify(a))}catch(e){$('pjSaveMsg').textContent='Could not save in this browser.';return}$('pjSaveMsg').textContent=`Saved to slot ${k+1}.`;pjSaveRows();pjMenu()};
 const pjDel=k=>{const a=pjSaved();a[k]=null;try{localStorage.setItem(PJKEY,JSON.stringify(a))}catch(e){}pjSaveRows();pjMenu()};
 const pjSaveRows=()=>{const a=pjSaved();$('pjSlots').innerHTML=[0,1,2].map(k=>`<button data-pjsave="${k}">Slot ${k+1}: ${a[k]?esc(a[k].name)+' (replace)':'empty'}</button>`).join('')};
-const pjMenu=()=>{const a=pjSaved();let h='<button data-pjnew="1">New empty project</button><div class="ctlLab">Premade projects</div>';
+const pjMenu=()=>{const a=pjSaved();let h='<button data-pjnew="1">New empty project</button><div class="ctlLab">Supply-chain previews</div><button data-chco="apple">Apple</button><small>Tesla: waiting for access to its smelter list</small><div class="ctlLab">Premade projects</div>';
   h+=PJPRE.length?PJPRE.map((p,i)=>`<button data-pjpre="${i}">${esc(p.name)}</button>`).join(''):'<small>None yet</small>';
   h+='<div class="ctlLab">Saved projects (this browser)</div>'+[0,1,2].map(k=>a[k]?`<div class="pjRow"><button data-pjload="${k}">${k+1}. ${esc(a[k].name)}</button><button data-pjdel="${k}" aria-label="Delete saved project ${k+1}" title="Delete">×</button></div>`:`<small>${k+1}. empty</small>`).join('');
   $('projDrop').innerHTML=h};
@@ -1208,6 +1274,7 @@ $('projBtn').addEventListener('click',e=>{e.stopPropagation();stopPlay();const o
 $('projDrop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const d=b.dataset;
   if(d.pjdel!==undefined){pjDel(+d.pjdel);return}
   $('projDrop').hidden=true;$('projBtn').setAttribute('aria-expanded','false');
+  if(d.chco){chStart(d.chco);return}
   if(d.pjnew)setSec('proj');else if(d.pjpre!==undefined)pjApply(PJPRE[+d.pjpre]);else if(d.pjload!==undefined){const s=pjSaved()[+d.pjload];if(s)pjApply(s)}});
 document.addEventListener('click',e=>{if(!e.target.closest('#projWrap')&&!$('projDrop').hidden){$('projDrop').hidden=true;$('projBtn').setAttribute('aria-expanded','false')}});
 $('pjSaveBtn').addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$('pjSaveDrop').hidden;pjClose();$('pjSaveMsg').textContent='';pjSaveRows();$('pjSaveDrop').hidden=!open;$('pjSaveBtn').setAttribute('aria-expanded',String(open))});
@@ -1216,10 +1283,10 @@ for(const id of ['pjExit','pjExit2'])$(id).addEventListener('click',()=>setSec('
 
 const setSec=s2=>{sec=s2;stopPlay();closeDrops();for(const b of document.querySelectorAll('[data-sec]'))b.setAttribute('aria-selected',b.dataset.sec===s2);
   SY=SECY[s2]||null;$('per').max=tMax();setTicks();
-  const P2=s2==='proj';if(P2)pjReset();$('projBtn').setAttribute('aria-pressed',String(P2));document.body.classList.toggle('proj',P2);$('pjExit').hidden=!P2;if(!$('pjSaveDrop').hidden)$('pjSaveDrop').hidden=true;tradeOpts();
-  evOn=s2==='cont';flOn=s2==='trade';evSel=null;minesOn=!(s2==='tele'||P2);minesSync();$('ctlCont').hidden=s2!=='cont';$('ctlTrade').hidden=s2!=='trade';$('ctlTele').hidden=s2!=='tele';$('ctlProj').hidden=!P2;if(s2!=='cont')$('evFeed').hidden=true;
+  const P2=s2==='proj',C2=s2==='chain';if(P2)pjReset();if(C2){if(cmd>=0){cmd=-1;KD=null;$('cmd').value='-1';$('cmdNow').textContent='All mines'}if(mode!=='world')goWorld();if(!PTS)getData('data/pts').then(d=>{PTS=d;schedule()});evLoad();(AP?Promise.resolve(AP):getData('data/apple')).then(a=>{AP=AP||a;chLoadFlows();chCtl();chRender();schedule()})}$('projBtn').setAttribute('aria-pressed',String(P2||C2));document.body.classList.toggle('proj',P2||C2);$('pjExit').hidden=!(P2||C2);$('ctlChain').hidden=!C2;$('minesBtn').hidden=C2;if(!$('pjSaveDrop').hidden)$('pjSaveDrop').hidden=true;tradeOpts();
+  evOn=s2==='cont'||(C2&&CHN.ev);flOn=s2==='trade';evSel=null;minesOn=!(s2==='tele'||P2||C2);minesSync();$('ctlCont').hidden=s2!=='cont';$('ctlTrade').hidden=s2!=='trade';$('ctlTele').hidden=s2!=='tele';$('ctlProj').hidden=!P2;if(s2!=='cont')$('evFeed').hidden=true;
   $('secBox').hidden=s2==='mine';$('secTitle').textContent=SECT[s2][0];$('secIntro').textContent=SECT[s2][1];
-  $('teleBox').hidden=s2!=='tele';if(P2){pjCtl();pjRender()}
+  $('teleBox').hidden=s2!=='tele';if(P2){pjCtl();pjRender()}if(C2){chCtl();chRender();renderFeed()}
   if(evOn)evLoad();if(flOn)flLoad();
   if(s2==='tele'){if(teleShade==='apple')devToggle(true);else if(devOn)devToggle(false);teleRender()}else if(devOn)devToggle(false);
   hover=null;tip.style.display='none';setT(0);legend();schedule()};
@@ -1557,7 +1624,8 @@ const polyTip=o=>{
 const hoverAt=e=>{if(tab==='apple'){appleHover(e);return}lastPt={clientX:e.clientX,clientY:e.clientY};
   if(gedPts.length){const o=gedFind(e.clientX,e.clientY);if(o){showTip(e,gedTip(o));cv.style.cursor='default';return}}
   if(evOn&&EV){const o=evFind(e.clientX,e.clientY);if(o){showTip(e,evTip(o));cv.style.cursor='pointer';if(hover||hoverReg){hover=null;hoverReg=null;schedule()}return}}
-  if(flHit.length){const o=flFind(e.clientX,e.clientY);if(o){showTip(e,flTip(o));cv.style.cursor='default';return}}
+  if(sec==='chain'){const g=chFind(e.clientX,e.clientY);if(g){showTip(e,g.hqn?`<b>${esc(g.n)} headquarters</b><br>${esc(g.hqn)}<br>37°20′06″ N, 122°00′32″ W`:chTipF(g));cv.style.cursor='default';return}}
+  if(flHit.length){const o=flFind(e.clientX,e.clientY);if(o){showTip(e,o.hq?hqTip(o):flTip(o));cv.style.cursor='default';return}}
   if(teleAct()&&TL){const o=teleFind(e.clientX,e.clientY);if(o){showTip(e,teleTip(o));cv.style.cursor='pointer';return}
     if(!showMines()){const ll2=llAt(e),f=ll2&&landF.find(f=>d3.geoContains(f,ll2)),h2=f?teleTip(null,isoF(f)):'';if(h2)showTip(e,h2);else tip.style.display='none';cv.style.cursor=f?'pointer':'';return}}
   const ll=llAt(e);let h=null,hr=null,html='';
