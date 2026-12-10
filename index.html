@@ -476,6 +476,7 @@ body.dkbg #evFeed .fx a{color:#9fd0ff}
 #stage #secTabs{top:8px!important;border-radius:18px;border-top-width:1px!important}
 }
 #projDrop .pjBgRow{display:flex;flex-wrap:wrap;gap:4px}#projDrop .pjBgRow button{border:1px solid var(--rule);border-radius:14px;padding:3px 10px;font-size:12.5px}#projDrop .pjBgRow button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+@media(min-width:821px){#topbar{padding-left:clamp(14px,4vw,72px)!important;padding-right:clamp(14px,4vw,72px)!important}#topbar #cmdDrop{left:auto!important;right:0!important;max-width:calc(100vw - 24px)}#topbar #evCtl{margin-left:calc(-1*clamp(14px,4vw,72px))!important;margin-right:calc(-1*clamp(14px,4vw,72px))!important;padding-left:clamp(14px,4vw,72px)!important;padding-right:clamp(14px,4vw,72px)!important}}
 </style>
 </head>
 <body>
@@ -825,6 +826,10 @@ const mobPlace=()=>{const mob=innerWidth<=820;const bar=$('evCtl'),list=MOBP.sli
     if(!mob||d.hidden){if(d.classList.contains('mobDrop')){d.classList.remove('mobDrop');d.style.top='';d.style.maxHeight=''}continue}
     const r=b.getBoundingClientRect(),top=Math.max(8,Math.min(r.bottom+4,innerHeight-160));d.classList.add('mobDrop');d.style.top=top+'px';d.style.maxHeight=(innerHeight-top-10)+'px'}};
 addEventListener('resize',mobPlace);
+/* only one dropdown open at a time */
+const allDrops=()=>{const L=MOBP.map(x=>x.slice()),bar=$('evCtl');if(bar)for(const d of bar.querySelectorAll('[id$=Drop]'))L.push([d.id.replace(/Drop$/,'Btn'),d.id]);return L};
+const closeOthers=keep=>{for(const [bi,di] of allDrops()){if(di===keep)continue;const d=$(di),b=$(bi);if(!d||d.hidden)continue;if(b&&b.querySelector('.car'))xToggle(b,d,false);else{d.hidden=true;if(b)b.setAttribute('aria-expanded','false')}}};
+const dropWatch=new MutationObserver(ms=>{for(const m of ms){const t=m.target;if(t.id&&!t.hidden&&(t.id.endsWith('Drop')||t.id==='ribbon'||t.id==='menu'))closeOthers(t.id)}});
 const placeDrops=()=>{mobPlace();if(innerWidth<=820)return;const bar=$('evCtl');if(!bar)return;const br=bar.getBoundingClientRect();for(const d of bar.querySelectorAll('[id$=Drop]')){if(d.hidden)continue;const b=$(d.id.replace(/Drop$/,'Btn'));if(!b)continue;const r=b.getBoundingClientRect();let l=r.left-br.left;const w=d.offsetWidth||260;if(br.left+l+w>innerWidth-8)l=Math.max(0,innerWidth-8-w-br.left);d.style.left=l+'px';d.style.top=(r.bottom-br.top+4)+'px'}};
 const layoutTop=()=>{const r=document.documentElement.style;const t=$('topbar');if(t)r.setProperty('--tbh',t.offsetHeight+'px')};
 const fit=()=>{layoutTop();dpr=devicePixelRatio||1;const st=$('stage');W=st.clientWidth;H=st.clientHeight;cv.width=W*dpr;cv.height=H*dpr;makeProj();schedule()};
@@ -1382,7 +1387,6 @@ const pjDel=k=>{const a=pjSaved();a[k]=null;try{localStorage.setItem(PJKEY,JSON.
 const pjSaveRows=()=>{const a=pjSaved();$('pjSlots').innerHTML=[0,1,2].map(k=>`<button data-pjsave="${k}">Slot ${k+1}: ${a[k]?esc(a[k].name)+' (replace)':'empty'}</button>`).join('')};
 const pjMenu=()=>{const a=pjSaved();let h='<button data-pjnew="1">New empty project</button><div class="ctlLab">Premade</div>'+(AP&&AP.CH?Object.entries(AP.CH).map(([k,c])=>`<button data-chco="${k}">${esc(c.n)}${k==='nec'?' (submarine cables, whole group list)':''}</button>`).join(''):'<button data-chco="apple">Apple</button><button data-chco="tesla">Tesla</button><button data-chco="nec">NEC (submarine cables, whole group list)</button>')+PJPRE.map((p,i)=>`<button data-pjpre="${i}">${esc(p.name)}</button>`).join('');
   const sv=[0,1,2].filter(k=>a[k]);h+='<div class="ctlLab">Saved</div>'+(sv.length?sv.map(k=>`<div class="pjRow"><button data-pjload="${k}">${esc(a[k].name)}</button><button data-pjdel="${k}" aria-label="Delete saved project" title="Delete">×</button></div>`).join(''):'<small>None</small>');
-  h+='<div class="ctlLab">Map background</div><div class="pjBgRow">'+Object.entries(BGN).map(([k,l])=>`<button data-pjbg2="${k}" aria-pressed="${bg===k}">${l}</button>`).join('')+'</div>';
   $('projDrop').innerHTML=h};
 $('projBtn').addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$('projDrop').hidden;closeDrops();pjMenu();$('projDrop').hidden=!open;$('projBtn').setAttribute('aria-expanded',String(open))});
 $('projDrop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const d=b.dataset;
@@ -2164,7 +2168,7 @@ const devToggle=on=>{devOn=on;$('appleBox').hidden=!on;tip.style.display='none';
   if(on){if(!AP){$('apMeta').textContent='Loading…';getData('data/apple').then(a=>{AP=a;$('apFam').innerHTML=`<option value="-1">All products, reports up to the timeline year</option>`+a.fam.map((f,i)=>`<option value="${i}">${esc(f)} (${a.dev.filter(d=>d[2]===i).length})</option>`).join('');$('apFam').value='-1';apRender()})}else apRender()}
   else{apMap=null;legend()}layoutTop();schedule()};
 
-{const bar=$('evCtl'),tb=$('topbar');if(bar&&tb){tb.appendChild(bar);bar.classList.remove('float');new MutationObserver(placeDrops).observe(bar,{attributes:true,subtree:true,attributeFilter:['hidden']});for(const [,di] of MOBP){const d=$(di);if(d)new MutationObserver(mobPlace).observe(d,{attributes:true,attributeFilter:['hidden']})}let lastH=0;new ResizeObserver(()=>{const h=tb.offsetHeight;if(h!==lastH){lastH=h;fit()}}).observe(tb)}}
+{const bar=$('evCtl'),tb=$('topbar');if(bar&&tb){tb.appendChild(bar);bar.classList.remove('float');new MutationObserver(placeDrops).observe(bar,{attributes:true,subtree:true,attributeFilter:['hidden']});for(const [,di] of MOBP){const d=$(di);if(d){new MutationObserver(mobPlace).observe(d,{attributes:true,attributeFilter:['hidden']});dropWatch.observe(d,{attributes:true,attributeFilter:['hidden']})}}dropWatch.observe(bar,{attributes:true,subtree:true,attributeFilter:['hidden']});let lastH=0;new ResizeObserver(()=>{const h=tb.offsetHeight;if(h!==lastH){lastH=h;fit()}}).observe(tb)}}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layoutTop();schedule()});
 /* ---------- load ---------- */
 let D0={};
