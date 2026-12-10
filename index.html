@@ -1100,7 +1100,7 @@ const VSH={A:['Political Terror Scale, Amnesty International reports',1],H:['Pol
 const GT=[['State-based conflict','#b71c1c'],['Non-state conflict','#ef6c00'],['One-sided violence (against civilians)','#4a148c']];
 const PTC=['#fff5d6','#fdd49e','#fc8d59','#d7301f','#7f0000'];
 const ptsVal=(iso,y,k)=>{const r=EV&&EV.PT&&EV.PT[iso];if(!r)return null;const o=r.find(a=>a[0]===y);return o&&o[k]!=null?o[k]:null};
-const ucVal=(iso,y)=>{const r=EV&&EV.UC&&EV.UC[iso];if(!r)return null;if(V.gm==='total'){const a=r.filter(a=>a[0]<=y);return a.length?d3.sum(a,o=>o[1]+o[2]+o[3]):null}const o=r.find(a=>a[0]===y);return o?o[1]+o[2]+o[3]:null};
+const ucVal=(iso)=>{const r=EV&&EV.UC&&EV.UC[iso];if(!r)return null;const a=r.filter(o=>vIn(o[0]));return a.length?d3.sum(a,o=>o[1]+o[2]+o[3]):null};
 const vShadeDraw=()=>{if(!vAct()||!V.sh||!EV||!EV.PT||mode!=='world')return;const y=curY();
   for(const f of landF){const iso=isoF(f);let c=null;
     if(V.sh==='uc'){const v=ucVal(iso,y);if(v==null)continue;c=v<=0?'#f3efe9':d3.interpolateRgb('#fde0c5','#67000d')(Math.min(1,Math.log10(1+v)/5))}
@@ -1108,19 +1108,24 @@ const vShadeDraw=()=>{if(!vAct()||!V.sh||!EV||!EV.PT||mode!=='world')return;cons
     ctx.beginPath();path(f);ctx.fillStyle=c;ctx.globalAlpha=.85;ctx.fill();ctx.globalAlpha=1}
   ctx.beginPath();path(borders);ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=.5;ctx.stroke()};
 let gedPts=[];
-const drawGed=()=>{gedPts=[];if(!vAct()||!V.ged||mode==='world'||!cfile||!cfile.ucdp)return;const U=cfile.ucdp,y=curY(),per=V.gm==='year',k=Math.sqrt(zk);
-  for(const e of U.e){if(per?e[2]!==y:e[2]>y)continue;if(V.gOff.has(e[3]-1))continue;if(!visible(e[0],e[1]))continue;const q=P(e[0],e[1]);if(!q||q[0]<-5||q[0]>W+5||q[1]<-5||q[1]>H+5)continue;
-    const r=Math.min(14,1.6+Math.sqrt(e[4])*.7)*Math.min(1.6,Math.max(.8,k/3));gedPts.push([q[0],q[1],r,e]);
-    ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=GT[e[3]-1][1];ctx.globalAlpha=e[2]===y?.7:.28;ctx.fill()}ctx.globalAlpha=1};
-const gedFind=(x,y)=>{let b=null,bd=1e9;for(let i=gedPts.length-1;i>=0;i--){const p=gedPts[i],d=Math.hypot(p[0]-x,p[1]-y);if(d<=p[2]+3&&d<bd){bd=d;b=p[3]}}return b};
+const MINE0=YR[0];
+const vRange=()=>{if(sec==='mine'){const hi=YR[per+1],lo=per===0?YR[0]:YR[per]+1;return [lo,hi]}const y=curY();return [y,y]};
+const vIn=yr=>{const [lo,hi]=vRange();if(yr<MINE0)return false;return V.gm==='year'?(yr>=lo&&yr<=hi):yr<=hi};
+let gedHov=null;
+const drawGed=()=>{gedPts=[];if(!vAct()||!V.ged||mode==='world'||!cfile||!cfile.ucdp)return;const U=cfile.ucdp,[lo,hi]=vRange(),k=Math.sqrt(zk);
+  for(const e of U.e){if(!vIn(e[2]))continue;if(V.gOff.has(e[3]-1))continue;if(!visible(e[0],e[1]))continue;const q=P(e[0],e[1]);if(!q||q[0]<-5||q[0]>W+5||q[1]<-5||q[1]>H+5)continue;
+    const r=Math.min(14,2.4+Math.sqrt(e[4])*.7)*Math.min(1.6,Math.max(.85,k/3)),now=e[2]>=lo&&e[2]<=hi;gedPts.push([q[0],q[1],r,e]);
+    ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=GT[e[3]-1][1];ctx.globalAlpha=now?.72:.25;ctx.fill();if(now&&r>=3){ctx.globalAlpha=.9;ctx.strokeStyle='#fff';ctx.lineWidth=.6;ctx.stroke()}}
+  ctx.globalAlpha=1;if(gedHov){const p=gedPts.find(g=>g[3]===gedHov);if(p){ctx.beginPath();ctx.arc(p[0],p[1],p[2]+3,0,7);ctx.strokeStyle=css('--ink');ctx.lineWidth=2;ctx.stroke()}}};
+const gedFind=(x,y)=>{let b=null,bd=1e9;for(let i=gedPts.length-1;i>=0;i--){const p=gedPts[i],d=Math.hypot(p[0]-x,p[1]-y)-p[2];if(d<=5&&d<bd){bd=d;b=p[3]}}return b};
 const PREC=['','exact location','within about 25 km','second-order administrative area','first-order administrative area (province or state)','linear feature or area','country only','international waters or airspace'];
 const gedTip=e=>{const U=cfile.ucdp,m=String(e[7]).padStart(4,'0');return `<b>${esc(U.d[e[5]])}</b><br><span style="color:${GT[e[3]-1][1]}">◆</span> ${GT[e[3]-1][0]}<br>${e[2]}-${m.slice(0,2)}-${m.slice(2)}${U.a[e[6]]?' · '+esc(U.a[e[6]]):''}<br>Deaths (best estimate): <b>${e[4]}</b><br><small>Location precision: ${PREC[e[8]]||e[8]} · UCDP Georeferenced Event Dataset 26.1</small>`};
 const vKey=L=>`<p class="sub">${L.map(l=>`<span style="color:${l.c}">━</span> ${esc(l.n)}`).join(' &nbsp; ')}</p>`;
 const vCharts=iso=>{if(!EV||!EV.PT||!iso)return '';const nm=esc(ctry[iso]?.n||iso);let h='';
-  const pr=EV.PT[iso];if(pr){const L=[['Amnesty International',1,'#c62828'],['Human Rights Watch',2,'#ef6c00'],['US State Department',3,'#1565c0']].map(([n,k,c])=>({n,c,pts:pr.filter(a=>a[k]!=null).map(a=>[a[0],a[k]])}));
-    h+=`<div><h3>Political Terror Scale, ${nm}</h3><p class="sub">1 = secure rule of law, political murders extremely rare · 5 = terror extends to the whole population</p>${supChart(L)}${vKey(L)}</div>`}
-  const ur=EV.UC[iso];if(ur){const L=GT.map(([n,c],i)=>({n,c,pts:ur.map(a=>[a[0],a[i+1]])}));
-    h+=`<div><h3>UCDP organized-violence deaths, ${nm}</h3><p class="sub">Best estimates per year, 1989 onward</p>${supChart(L)}${vKey(L)}</div>`}
+  const pr=EV.PT[iso];if(pr){const L=[['Amnesty International',1,'#c62828'],['Human Rights Watch',2,'#ef6c00'],['US State Department',3,'#1565c0']].map(([n,k,c])=>({n,c,pts:pr.filter(a=>a[k]!=null&&a[0]>=MINE0).map(a=>[a[0],a[k]])}));
+    h+=`<div><h3>Political Terror Scale, ${nm}, ${MINE0} on</h3><p class="sub">1 = secure rule of law, political murders extremely rare · 5 = terror extends to the whole population</p>${supChart(L)}${vKey(L)}</div>`}
+  const ur=EV.UC[iso];if(ur){const L=GT.map(([n,c],i)=>({n,c,pts:ur.filter(a=>a[0]>=MINE0).map(a=>[a[0],a[i+1]])}));
+    h+=`<div><h3>UCDP organized-violence deaths, ${nm}</h3><p class="sub">Best estimates per year (UCDP begins in 1989)</p>${supChart(L)}${vKey(L)}</div>`}
   return h?`<div class="vcharts">${h}</div><p class="sub">Sources: Gibney et al., Political Terror Scale 1976–2024 (2025 release); UCDP Organized Violence country-year dataset 26.1 and Georeferenced Event Dataset 26.1.</p>`:''};
 const vLegend=()=>{if(!vAct())return;const L=$('legendItems');let h='';
   if(V.sh&&mode!=='world')h+='<span class="evlgd">Country shading shows at the world view; this country\'s scores are in the charts below the map.</span>';
@@ -1146,8 +1151,8 @@ const CHN={via:true,co:null,off:new Set(),filt:'and',ore:true,mines:true,ev:true
 const chCo=()=>AP&&AP.CH&&PJ.chain?AP.CH[PJ.chain]:null;
 const chMetals=()=>{const c=chCo();if(!c)return [];return [...new Set(c.s.map(s=>s[1]))].sort()};
 const chCi=m=>COM.findIndex(x=>x.n===m);
-const ptsMax=(iso,y)=>{const r=EV&&EV.PT&&EV.PT[iso];if(!r)return null;let best=null;for(const a of r){if(a[0]>y)continue;const v=Math.max(a[1]||0,a[2]||0,a[3]||0);if(v&&(!best||a[0]>=best[0]))best=[a[0],v]}return best};
-let CIDX=null;const contN=(iso,ci,y)=>{if(!EV)return 0;if(!CIDX){CIDX={};for(const r of EV.R)for(const c of r.c){const k=r.i+'|'+c;(CIDX[k]=CIDX[k]||[]).push(r.y==null?-1:r.y)}}const a=CIDX[iso+'|'+ci];if(!a)return 0;let n=0;for(const v of a)if(v<=y)n++;return n};
+const ptsMax=(iso,y)=>{const r=EV&&EV.PT&&EV.PT[iso];if(!r)return null;let best=null;for(const a of r){if(a[0]>y||a[0]<MINE0)continue;const v=Math.max(a[1]||0,a[2]||0,a[3]||0);if(v&&(!best||a[0]>=best[0]))best=[a[0],v]}return best};
+let CIDX=null;const contN=(iso,ci,y)=>{if(!EV)return 0;if(!CIDX){CIDX={};for(const r of EV.R)for(const c of r.c){const k=r.i+'|'+c;(CIDX[k]=CIDX[k]||[]).push(r.y==null?-1:r.y)}}const a=CIDX[iso+'|'+ci];if(!a)return 0;let n=0;for(const v of a)if(v<=y&&(v<0||v>=MINE0))n++;return n};
 const chFlag=(iso,ci,y)=>{const p=ptsMax(iso,y),t=!!(p&&p[1]>=4),c=contN(iso,ci,y)>0;return {p,t,c,n:contN(iso,ci,y),ok:CHN.filt==='all'?true:CHN.filt==='or'?(t||c):(t&&c)}};
 const CHF={};
 const chLoadFlows=()=>supLoad().then(()=>{for(const m of chMetals()){const c=chCi(m);if(c<0||CHF[c]!==undefined)continue;CHF[c]=null;const k=String(c);supFile(k).then(f=>{CHF[c]=f&&f.k[k]&&f.k[k].F?f.k[k].F:false;schedule();chRender()})}});
@@ -1649,7 +1654,7 @@ const polyTip=o=>{
   <tr><td>All periods: disturbance / reclamation</td><td>${fmt(sd,3)} / ${fmt(sr,3)} km²</td></tr>
   <tr><td>Trends NDVI · bare · night light</td><td>${TR[t[0]]} · ${TR[t[1]]} · ${TR[t[2]]}</td></tr></table>`};
 const hoverAt=e=>{if(tab==='apple'){appleHover(e);return}lastPt={clientX:e.clientX,clientY:e.clientY};
-  if(gedPts.length){const o=gedFind(e.clientX,e.clientY);if(o){showTip(e,gedTip(o));cv.style.cursor='default';return}}
+  if(gedPts.length){const o=gedFind(e.clientX,e.clientY);if(o!==gedHov){gedHov=o;schedule()}if(o){const n=gedPts.filter(p=>Math.hypot(p[0]-e.clientX,p[1]-e.clientY)<=p[2]+2).length;showTip(e,gedTip(o)+(n>1?`<br><small>${n} events overlap here; zoom in to separate them</small>`:''));cv.style.cursor='default';if(hover||hoverReg){hover=null;hoverReg=null;schedule()}return}}else if(gedHov){gedHov=null}
   if(evOn&&EV){const o=evFind(e.clientX,e.clientY);if(o){showTip(e,evTip(o));cv.style.cursor='pointer';if(hover||hoverReg){hover=null;hoverReg=null;schedule()}return}}
   if(sec==='proj'&&PJ.chain){const g=chFind(e.clientX,e.clientY);if(g){showTip(e,g.hqn?`<b>${esc(g.n)} headquarters</b><br>${esc(g.hqn)}<br>${Math.abs(g.hq[1]).toFixed(4)}° ${g.hq[1]>=0?'N':'S'}, ${Math.abs(g.hq[0]).toFixed(4)}° ${g.hq[0]>=0?'E':'W'}`:chTipF(g));cv.style.cursor='default';return}}
   if(flHit.length){const o=flFind(e.clientX,e.clientY);if(o){showTip(e,o.hq?hqTip(o):flTip(o));cv.style.cursor='default';return}}
