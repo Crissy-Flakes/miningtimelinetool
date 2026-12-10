@@ -342,6 +342,8 @@ body{overflow:auto!important;overflow-x:hidden!important}
 #stage #evFeed{top:auto;bottom:100px;left:12px;right:auto;width:270px;max-height:262px;overflow:hidden;padding:6px 9px;border-top:2px solid var(--ink);font-size:11.5px;background:rgba(255,255,255,.62)!important;backdrop-filter:blur(2px);box-shadow:0 2px 10px rgba(0,0,0,.08)!important;transition:background .2s}
 #stage #evFeed.eng{overflow:auto;background:rgba(255,255,255,.93)!important}
 #evFeed .frot{animation:evRot .6s ease-out}@keyframes evRot{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#evFeed .fhead{display:flex;align-items:baseline;gap:4px;position:sticky;top:-6px;background:inherit;z-index:1}#evFeed .fhead h4{flex:1;position:static}#evFeed .fhead button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;padding:0 4px;color:var(--mute)}#evFeed .fhead button:hover{color:var(--ink)}
+#stage #evFeedShow{position:absolute;left:12px;bottom:100px;z-index:5;padding:5px 10px;font:600 12px 'IBM Plex Sans',sans-serif;cursor:pointer;border:1px solid var(--rule);background:rgba(255,255,255,.85)}#stage #evFeedShow[hidden]{display:none}
 #evFeed .fmore{font-size:10px;color:var(--mute);padding-top:3px}
 #evFeed h4{margin:0 0 4px;font:600 12.5px 'Source Serif 4',Georgia,serif;position:sticky;top:-6px;background:var(--glass);padding:2px 0}
 #evFeed .fi{display:flex;gap:6px;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;padding:4px 0;font-size:11.5px;line-height:1.3;cursor:pointer;color:var(--ink)}
@@ -475,7 +477,7 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
    <div class="pjHead"><b>Project</b><button id="pjSaveBtn" aria-expanded="false" aria-controls="pjSaveDrop">Save</button><button id="pjExit2" aria-label="Close project" title="Close project and go back to the map">×</button></div>
    <div id="pjSaveDrop" class="ctlDrop" hidden><small>Saved in this browser only. Choose a slot:</small><div id="pjSlots"></div><small id="pjSaveMsg" role="status"></small></div>
    <button class="ctlDd" id="pjDBtn" aria-expanded="false">Devices <span id="pjDNow">none</span> ˅</button>
-   <div id="pjDDrop" class="ctlDrop" hidden><input id="pjDSearch" class="ctlSel" placeholder="Search devices" aria-label="Search devices"><label><input type="checkbox" id="pjDMin" checked>Add their minerals to the commodities</label><div class="evAll"><button data-pjd="clear">Clear devices</button></div><div id="pjDList" class="pjList"></div></div>
+   <div id="pjDDrop" class="ctlDrop" hidden><input id="pjDSearch" class="ctlSel" placeholder="Search devices" aria-label="Search devices"><label><input type="checkbox" id="pjDMin" checked>Add their minerals to the commodities</label><div class="evAll"><button data-pjd="clear">Clear devices</button></div><div id="pjDCom" class="pjList"></div><div id="pjDList" class="pjList"></div></div>
    <button class="ctlDd" id="pjCBtn" aria-expanded="false">Commodities <span id="pjCNow">none</span> ˅</button>
    <div id="pjCDrop" class="ctlDrop" hidden><input id="pjCSearch" class="ctlSel" placeholder="Search commodities" aria-label="Search commodities"><div class="evAll"><button data-pjc="clear">Clear commodities</button></div><div id="pjCList" class="pjList"></div></div>
    <button class="ctlDd" id="pjTBtn" aria-expanded="false">Trade <span id="pjTNow">off</span> ˅</button>
@@ -487,7 +489,8 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
   </div>
  </div>
  <nav class="float" id="mapCrumbs" aria-label="Scope"></nav>
- <aside class="float" id="evFeed" hidden aria-live="polite"><h4 id="evFeedT"></h4><div id="evFeedL"></div></aside>
+ <aside class="float" id="evFeed" hidden aria-live="polite"><div class="fhead"><h4 id="evFeedT"></h4><button id="evFeedMin" aria-label="Collapse to one event" title="Collapse to one event">–</button><button id="evFeedHide" aria-label="Hide the event list" title="Hide the event list">×</button></div><div id="evFeedL"></div></aside>
+ <button class="float" id="evFeedShow" hidden>Show events</button>
  <button id="pjExit" hidden title="Close the project and go back to the starting map">Project ✕ Close</button>
  <nav id="secTabs" role="tablist" aria-label="Section"><button role="tab" data-sec="mine" aria-selected="true" title="Mine land only">Mining</button><button role="tab" data-sec="cont" aria-selected="false" title="Mines, commodities and conflicts and human-rights records">Contention</button><button role="tab" data-sec="trade" aria-selected="false" title="Mines, commodities and trade routes">Trade</button><button role="tab" data-sec="tele" aria-selected="false" title="Telecommunication networks and devices">Telecommunication</button></nav>
  <div class="float" id="zoom"><button id="zin" aria-label="Zoom in">+</button><input type="range" id="zslider" min="0" max="1000" value="0" aria-label="Zoom" aria-orientation="vertical"><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view" title="Reset view">⟲</button></div>
@@ -1055,16 +1058,16 @@ const closeDrops=()=>{if(!$('ribbon').hidden)xToggle($('ribbonBtn'),$('ribbon'),
 for(const id of ['ribbonBtn','cmdBtn','menuBtn'])$(id).addEventListener('click',()=>stopPlay());
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select')&&e.target.id!=='speed')stopPlay()},true);
 /* ---------- Projects: an empty map built up from devices, commodities and layers ---------- */
-const PJ={dev:new Set(),com:new Set(),devMin:true,trade:false,cont:false,only:true,tele:false,kinds:new Set(['ore','mid','ref']),cty:'',dir:'both'},PJF={};
+const PJ={comOff:new Set(),dev:new Set(),com:new Set(),devMin:true,trade:false,cont:false,only:true,tele:false,kinds:new Set(['ore','mid','ref']),cty:'',dir:'both'},PJF={};
 const teleAct=()=>sec==='tele'||(sec==='proj'&&PJ.tele);
 const feedAct=()=>sec==='cont'||(sec==='proj'&&PJ.cont);
 const APC={'Aluminum':'Aluminium','Steel (iron)':'Iron','Rare earth elements':'Rare Earth Element','Rare earths (Nd, Pr, Dy, Tb)':'Rare Earth Element','Palladium':'Platinum Group Element','Chromium':'Chromite','Barium (barite)':'Barite'};
 const pjDevCom=()=>{const o=new Set();if(!AP||!PJ.devMin)return o;for(const i of PJ.dev){for(const k of AP.dev[i][4]){const n=AP.minerals[k],c=APC[n]||n,ci=COM.findIndex(x=>x.n===c);if(ci>=0)o.add(ci)}}return o};
-const pjSet=()=>{const o=new Set(PJ.com);for(const c of pjDevCom())o.add(c);return o};
+const pjSet=()=>{const o=new Set(PJ.com);for(const c of pjDevCom())if(!PJ.comOff.has(c))o.add(c);return o};
 const evCmdOK=r=>{if(sec==='proj'){if(!PJ.only)return true;const S=pjSet();return S.size>0&&r.c.some(c=>S.has(c))}return cmd<0||r.c.includes(cmd)};
 const PCOL=['#c9741c','#1565c0','#2e7d32','#8e24aa','#c62828','#00838f','#6d4c41','#ef6c00','#5e35b1','#558b2f','#ad1457','#37474f'];
 const pjColor=ci=>{const a=[...pjSet()].sort((x,y)=>x-y);return PCOL[Math.max(0,a.indexOf(ci))%PCOL.length]};
-const pjReset=()=>{PJ.dev.clear();PJ.com.clear();PJ.trade=PJ.cont=PJ.tele=false;PJ.cty='';PJ.dir='both';flLastY=null;flAnim={t0:performance.now(),prevY:null};
+const pjReset=()=>{PJ.dev.clear();PJ.com.clear();PJ.comOff.clear();PJ.trade=PJ.cont=PJ.tele=false;PJ.cty='';PJ.dir='both';flLastY=null;flAnim={t0:performance.now(),prevY:null};
   if(cmd>=0){cmd=-1;KD=null;$('cmd').value='-1';$('cmdNow').textContent='All mines'}if(mode!=='world')goWorld();
   if(!AP)getData('data/apple').then(a=>{AP=AP||a;pjCtl()});if(!PTS)getData('data/pts').then(d=>{PTS=d;schedule()})};
 const projDots=()=>{dots=[];circ=[];const S=pjSet();if(!S.size||!PTS)return;
@@ -1090,7 +1093,8 @@ const pjCtl=()=>{if(sec!=='proj')return;const S=pjSet(),q=($('pjDSearch').value|
       h+=`<div class="fam">${esc(f)}</div>`+ds.map(([d,i])=>`<label><input type="checkbox" data-pjdev="${i}"${PJ.dev.has(i)?' checked':''}>${esc(d[0])} <small>${esc(d[1])}</small></label>`).join('')});$('pjDList').innerHTML=h||'<small>No match</small>'}
   else $('pjDList').innerHTML='<small>Loading devices…</small>';
   $('pjDNow').textContent=PJ.dev.size?PJ.dev.size+' selected':'none';
-  const dc=pjDevCom();$('pjCList').innerHTML=COM.map((c,i)=>[c,i]).filter(([c])=>!qc||c.n.toLowerCase().includes(qc)).map(([c,i])=>`<label><input type="checkbox" data-pjc="${i}"${S.has(i)?' checked':''}${dc.has(i)&&!PJ.com.has(i)?' disabled title="Added by the selected devices"':''}><i style="background:${S.has(i)?pjColor(i):'transparent'};border:1px solid var(--rule)"></i>${esc(c.n)}${dc.has(i)?' <small>(device)</small>':''}</label>`).join('');
+  {const dc=[...pjDevCom()].sort((a,b)=>COM[a].n.localeCompare(COM[b].n));$('pjDCom').innerHTML=dc.length?'<div class="fam">Commodities in the selected devices</div>'+dc.map(i=>`<label><input type="checkbox" data-pjc="${i}"${S.has(i)?' checked':''}><i style="background:${S.has(i)?pjColor(i):'transparent'};border:1px solid var(--rule)"></i>${esc(COM[i].n)}</label>`).join(''):''}
+  const dc=pjDevCom();$('pjCList').innerHTML=COM.map((c,i)=>[c,i]).filter(([c])=>!qc||c.n.toLowerCase().includes(qc)).map(([c,i])=>`<label><input type="checkbox" data-pjc="${i}"${S.has(i)?' checked':''}><i style="background:${S.has(i)?pjColor(i):'transparent'};border:1px solid var(--rule)"></i>${esc(c.n)}${dc.has(i)?' <small>(device)</small>':''}</label>`).join('');
   $('pjCNow').textContent=S.size?S.size+' selected':'none';
   $('pjTOn').checked=PJ.trade;$('pjTKinds').innerHTML=[['ore','Ores and concentrates'],['mid','Intermediate chemicals'],['ref','Refined or processed metal']].map(([k,l])=>`<label><input type="checkbox" data-pjk="${k}"${PJ.kinds.has(k)?' checked':''}><i style="background:${FLC[k]}"></i>${l}</label>`).join('');
   const cs=new Set();for(const c of S){const F=PJF[c];if(!F)continue;for(const y in F.y)for(const a of F.y[y])for(const f of a.slice(2)){cs.add(f[0]);cs.add(f[1])}}
@@ -1106,14 +1110,14 @@ const pjChanged=()=>{evOn=PJ.cont;if(PJ.cont)evLoad();if(PJ.tele&&!TL)teleLoad()
 $('ctlProj').addEventListener('input',e=>{if(e.target.id==='pjDSearch'||e.target.id==='pjCSearch')pjCtl()});
 $('ctlProj').addEventListener('change',e=>{const t=e.target,d=t.dataset;
   if(d.pjdev!==undefined){const i=+d.pjdev;if(t.checked)PJ.dev.add(i);else PJ.dev.delete(i)}
-  else if(d.pjc!==undefined){const i=+d.pjc;if(t.checked)PJ.com.add(i);else PJ.com.delete(i)}
+  else if(d.pjc!==undefined){const i=+d.pjc,dc=pjDevCom();if(t.checked){PJ.comOff.delete(i);if(!dc.has(i))PJ.com.add(i)}else{PJ.com.delete(i);if(dc.has(i))PJ.comOff.add(i)}}
   else if(t.id==='pjDMin')PJ.devMin=t.checked;else if(t.id==='pjTOn')PJ.trade=t.checked;else if(t.id==='pjEOn')PJ.cont=t.checked;else if(t.id==='pjEOnly')PJ.only=t.checked;else if(t.id==='pjLOn')PJ.tele=t.checked;
   else if(d.pjk){if(t.checked)PJ.kinds.add(d.pjk);else PJ.kinds.delete(d.pjk)}else if(t.id==='pjCty')PJ.cty=t.value;
   else if(d.pjt!==undefined){const i=+d.pjt;if(t.checked)evOff.delete(i);else evOff.add(i)}else if(d.pjl){teleOn[d.pjl]=t.checked}else if(t.name==='pjsh')teleShade=t.value;
   else return;
   flAnim={t0:performance.now(),prevY:null};pjChanged()});
 $('ctlProj').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.classList.contains('ctlDd'))return;e.stopPropagation();const d=b.dataset;
-  if(d.pjd==='clear')PJ.dev.clear();else if(d.pjc==='clear')PJ.com.clear();else if(d.pdir){PJ.dir=d.pdir;flAnim={t0:performance.now(),prevY:null}}else if(d.pjm)evMode=d.pjm;
+  if(d.pjd==='clear'){PJ.dev.clear();PJ.comOff.clear()}else if(d.pjc==='clear'){PJ.com.clear();for(const c of pjDevCom())PJ.comOff.add(c)}else if(d.pdir){PJ.dir=d.pdir;flAnim={t0:performance.now(),prevY:null}}else if(d.pjm)evMode=d.pjm;
   else if(d.pje!==undefined&&EV){evOff.clear();if(d.pje==='0')EV.T.forEach((t,i)=>evOff.add(i))}else return;pjChanged()});
 const pjRender=()=>{if(sec!=='proj')return;const S=[...pjSet()].sort((a,b)=>a-b),y=curY(),ty=Math.max(1995,Math.min(2024,y));
   let h='<p>';if(PJ.dev.size&&AP){const ns=[...PJ.dev].map(i=>AP.dev[i][0]);h+=`<b>Devices (${ns.length}):</b> ${esc(ns.slice(0,10).join(', '))}${ns.length>10?' …':''}<br>`}
@@ -1131,10 +1135,10 @@ const PJPRE=[];
 const PJKEY='gmt-projects';
 const pjSaved=()=>{try{const a=JSON.parse(localStorage.getItem(PJKEY)||'[]');return Array.isArray(a)?a.slice(0,3):[]}catch(e){return []}};
 const pjName=()=>{const S=[...pjSet()];if(PJ.dev.size&&AP){const ns=[...PJ.dev].map(i=>AP.dev[i][0]);return ns.slice(0,2).join(', ')+(ns.length>2?` +${ns.length-2}`:'')}return S.length?S.slice(0,3).map(c=>COM[c].n).join(', ')+(S.length>3?` +${S.length-3}`:''):'Empty project'};
-const pjState=()=>({name:pjName(),dev:[...PJ.dev].map(i=>AP?AP.dev[i][0]:i),com:[...PJ.com].map(c=>COM[c].n),devMin:PJ.devMin,trade:PJ.trade,cont:PJ.cont,only:PJ.only,tele:PJ.tele,kinds:[...PJ.kinds],cty:PJ.cty,dir:PJ.dir,
+const pjState=()=>({name:pjName(),dev:[...PJ.dev].map(i=>AP?AP.dev[i][0]:i),com:[...PJ.com].map(c=>COM[c].n),comOff:[...PJ.comOff].map(c=>COM[c].n),devMin:PJ.devMin,trade:PJ.trade,cont:PJ.cont,only:PJ.only,tele:PJ.tele,kinds:[...PJ.kinds],cty:PJ.cty,dir:PJ.dir,
   mines:minesOn,evOff:[...evOff],evMode,teleOn:{...teleOn},teleShade,y:curY(),t:Date.now()});
 const pjApply=async st=>{if(sec!=='proj')setSec('proj');if(!AP)AP=await getData('data/apple');
-  PJ.dev=new Set((st.dev||[]).map(n=>AP.dev.findIndex(d=>d[0]===n)).filter(i=>i>=0));PJ.com=new Set((st.com||[]).map(n=>COM.findIndex(c=>c.n===n)).filter(i=>i>=0));
+  PJ.dev=new Set((st.dev||[]).map(n=>AP.dev.findIndex(d=>d[0]===n)).filter(i=>i>=0));PJ.com=new Set((st.com||[]).map(n=>COM.findIndex(c=>c.n===n)).filter(i=>i>=0));PJ.comOff=new Set((st.comOff||[]).map(n=>COM.findIndex(c=>c.n===n)).filter(i=>i>=0));
   PJ.devMin=st.devMin!==false;PJ.trade=!!st.trade;PJ.cont=!!st.cont;PJ.only=st.only!==false;PJ.tele=!!st.tele;PJ.kinds=new Set(st.kinds||['ore','mid','ref']);PJ.cty=st.cty||'';PJ.dir=st.dir||'both';
   minesOn=!!st.mines;minesSync();evOff.clear();(st.evOff||[]).forEach(i=>evOff.add(i));evMode=st.evMode||'total';Object.assign(teleOn,st.teleOn||{});teleShade=st.teleShade||'mob';
   flLastY=null;flAnim={t0:performance.now(),prevY:null};const i=SY.indexOf(st.y);pjChanged();setT(i>=0?i:0)};
@@ -1242,19 +1246,23 @@ $('evTypeDrop').addEventListener('click',e=>{const b=e.target.closest('[data-eva
 for(const b of document.querySelectorAll('[data-evm]'))b.onclick=()=>{evMode=b.dataset.evm;evChanged()};
 let feedEng=false,feedOff=0,feedTimer=null,feedList=[];
 const feedItem=(r,cls)=>{const on=evSel===r;return `<button class="fi${cls}${on?' on':''}" data-ev="${r.id}" aria-expanded="${on}"><i style="background:${EV.T[evMain(r)][2]}"></i><span>${esc(r.ti)}<small>${esc([r.p,ctry[r.i]?.n].filter(Boolean).join(', '))}${r.k?' · '+r.k.toLocaleString()+' killed':''}</small></span></button>`+(on?`<div class="fx"><div>${evTypes(r)}</div>${r.ds?`<p>${esc(r.ds)}</p>`:''}${r.j?`<p>${r.j.toLocaleString()} injured</p>`:''}<p>${esc(EV.S[r.s][0])}${(r.u||[]).slice(0,2).map(([t,u])=>` · <a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('')}</p></div>`:'')};
-const feedDraw=rot=>{const n=feedList.length,f=$('evFeed');f.classList.toggle('eng',feedEng);
+var feedView='full';
+const feedDraw=rot=>{const n=feedList.length,f=$('evFeed');f.classList.toggle('eng',feedEng);const per=feedView==='one'&&!feedEng?1:5;$('evFeedMin').textContent=feedView==='one'?'+':'–';$('evFeedMin').title=$('evFeedMin').ariaLabel=feedView==='one'?'Show 5 events':'Collapse to one event';
   if(!n){$('evFeedL').innerHTML='<p class="hint">No records for this year with these filters.</p>';return}
-  if(feedEng||n<=5){$('evFeedL').innerHTML=feedList.map(r=>feedItem(r,'')).join('');return}
-  const show=[];for(let k=0;k<5;k++)show.push(feedList[(feedOff+k)%n]);
-  $('evFeedL').innerHTML=show.map((r,k)=>feedItem(r,rot&&k===4?' frot':'')).join('')+`<div class="fmore">Showing 5 of ${n} · click or scroll here for all</div>`};
-const feedRotate=()=>{clearInterval(feedTimer);feedTimer=null;if(feedEng||feedList.length<=5||!feedAct())return;
+  if(feedEng||n<=per){$('evFeedL').innerHTML=feedList.map(r=>feedItem(r,'')).join('');return}
+  const show=[];for(let k=0;k<per;k++)show.push(feedList[(feedOff+k)%n]);
+  $('evFeedL').innerHTML=show.map((r,k)=>feedItem(r,rot&&k===per-1?' frot':'')).join('')+`<div class="fmore">Showing ${per} of ${n} · click or scroll here for all</div>`};
+const feedRotate=()=>{clearInterval(feedTimer);feedTimer=null;if(feedEng||feedList.length<=(feedView==='one'?1:5)||!feedAct()||feedView==='hidden')return;
   feedTimer=setInterval(()=>{if(feedEng||$('evFeed').hidden){clearInterval(feedTimer);feedTimer=null;return}feedOff=(feedOff+1)%feedList.length;feedDraw(true)},2400)};
-const renderFeed=()=>{const f=$('evFeed');if(!feedAct()||!EV){f.hidden=true;clearInterval(feedTimer);feedTimer=null;return}f.hidden=false;const y=curY();
+const renderFeed=()=>{const f=$('evFeed');$('evFeedShow').hidden=!(feedAct()&&EV&&feedView==='hidden');if(!feedAct()||!EV||feedView==='hidden'){f.hidden=true;clearInterval(feedTimer);feedTimer=null;return}f.hidden=false;const y=curY();
   const list=EV.R.filter(r=>r.y===y&&r.t.some(i=>!evOff.has(i))&&evCmdOK(r)&&evInScope(r)).sort((a,b)=>(b.k||0)-(a.k||0)||a.ti.localeCompare(b.ti));
   const changed=evFeedY!==y||list.length!==feedList.length||list.some((r,k)=>feedList[k]!==r);evFeedY=y;
   if(changed){feedList=list;feedOff=0;if(feedEng&&!evSel)feedEng=false}
   const where=mode==='world'?'':mode==='region'&&selReg?' · '+selReg.n:' · '+(ctry[selIso]?.n||'');
   $('evFeedT').textContent=`${list.length} record${list.length===1?'':'s'} in ${y}${where}`;feedDraw(false);if(changed||!feedTimer)feedRotate()};
+$('evFeedMin').addEventListener('click',e=>{e.stopPropagation();feedEng=false;feedView=feedView==='one'?'full':'one';feedOff=0;feedDraw(false);feedRotate()});
+$('evFeedHide').addEventListener('click',e=>{e.stopPropagation();feedEng=false;feedView='hidden';renderFeed()});
+$('evFeedShow').addEventListener('click',()=>{feedView='full';renderFeed()});
 // clicking or scrolling in the box shows every record of the year; clicking elsewhere returns to the rotation
 $('evFeed').addEventListener('wheel',()=>{if(!feedEng){feedEng=true;clearInterval(feedTimer);feedTimer=null;feedDraw(false)}},{passive:true});
 $('evFeed').addEventListener('pointerdown',()=>{if(!feedEng){feedEng=true;clearInterval(feedTimer);feedTimer=null}});
