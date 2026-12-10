@@ -741,7 +741,8 @@ const sgn=(x,f)=>(x>0?'+':x<0?'−':'')+f(Math.abs(x));
 const probe=document.createElement('span');probe.style.display='none';document.body.appendChild(probe);
 const css=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
 const cv=$('map'),ctx=cv.getContext('2d'),tip=$('tip'),svg=$('chart'),fig=$('fig');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* the globe's spin, zooms and route growth carry information, so they run whatever the system's reduced-motion setting is */
+const reduce=false;
 const RAD=180/Math.PI;
 
 /* ---------- state ---------- */
