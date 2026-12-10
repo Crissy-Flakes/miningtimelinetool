@@ -397,6 +397,12 @@ body{overflow:auto!important;overflow-x:hidden!important}
 #ctlProj .ctlDrop{max-height:46vh;overflow:auto}
 .pjList .fam{font-size:11px;font-weight:600;color:var(--mute);margin:6px 0 2px;text-transform:uppercase;letter-spacing:.04em}
 .pjList label small{color:var(--mute)}
+#projWrap{position:relative}#projDrop{position:absolute;right:0;top:44px;z-index:30;min-width:240px;display:flex;flex-direction:column;gap:3px}#projDrop[hidden]{display:none}
+#projDrop button,#pjSlots button{text-align:left;background:none;border:0;padding:5px 4px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}#projDrop button:hover,#pjSlots button:hover{background:var(--rule)}
+.pjRow{display:flex;justify-content:space-between}.pjRow button:last-child{color:var(--mute)}#pjSlots{display:flex;flex-direction:column}
+.pjHead{display:flex;align-items:center;gap:8px}.pjHead b{flex:1}.pjHead button{border:1px solid var(--rule);background:var(--card);font:inherit;font-size:13px;padding:2px 8px;cursor:pointer}
+#pjExit{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;background:var(--card);border:1px solid var(--rule);border-top:2px solid var(--ore);padding:8px 16px;font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer;color:var(--ink)}
+body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.proj #mapCrumbs{display:none!important}
 </style>
 </head>
 <body>
@@ -440,7 +446,7 @@ body{overflow:auto!important;overflow-x:hidden!important}
  </div>
 </div></div></div>
  <div class="brand">Global Mining Timeline</div>
- <div id="tbRight"><button class="float" id="projBtn" aria-pressed="false" title="Clear the map and build a project from devices, commodities and layers">Projects</button><div class="float xbox" id="cmdBox"><button class="xhead" id="cmdBtn" aria-expanded="false" aria-controls="cmdDrop"><span><span class="xt">Commodity</span><span class="xs" id="cmdNow">All mines</span></span><span class="car" aria-hidden="true">˅</span></button>
+ <div id="tbRight"><div id="projWrap"><button class="float" id="projBtn" aria-pressed="false" aria-expanded="false" aria-controls="projDrop" title="Start a project, or open a premade or saved one">Projects ˅</button><div id="projDrop" class="ctlDrop" hidden></div></div><div class="float xbox" id="cmdBox"><button class="xhead" id="cmdBtn" aria-expanded="false" aria-controls="cmdDrop"><span><span class="xt">Commodity</span><span class="xs" id="cmdNow">All mines</span></span><span class="car" aria-hidden="true">˅</span></button>
   <div id="cmdDrop" hidden><select id="cmd" size="14" aria-label="Commodity"><option value="-1">All mines</option></select><p class="hint" id="cmdScope">All commodities, world · Maus 2026 method</p></div></div><div class="float" id="worldShow" role="group" aria-label="World view shows" hidden><button data-ws="circles" aria-pressed="true" id="wsAgg">Per country</button><button data-ws="mines" aria-pressed="false">All mines</button></div><button class="float" id="menuBtn" aria-haspopup="true" aria-expanded="false" aria-label="Menu">⋮</button><nav class="float" id="menu" hidden>
  <a href="#about">About the three datasets</a>
  <a href="#differences">Differences between datasets</a>
@@ -466,6 +472,8 @@ body{overflow:auto!important;overflow-x:hidden!important}
    <button class="ctlDd" id="tlSBtn" aria-expanded="false" aria-controls="tlSDrop">Country shading <span id="tlSNow"></span> ˅</button>
    <div id="tlSDrop" class="ctlDrop" hidden></div></div>
   <div id="ctlProj" hidden>
+   <div class="pjHead"><b>Project</b><button id="pjSaveBtn" aria-expanded="false" aria-controls="pjSaveDrop">Save</button><button id="pjExit2" aria-label="Close project" title="Close project and go back to the map">×</button></div>
+   <div id="pjSaveDrop" class="ctlDrop" hidden><small>Saved in this browser only. Choose a slot:</small><div id="pjSlots"></div><small id="pjSaveMsg" role="status"></small></div>
    <button class="ctlDd" id="pjDBtn" aria-expanded="false">Devices <span id="pjDNow">none</span> ˅</button>
    <div id="pjDDrop" class="ctlDrop" hidden><input id="pjDSearch" class="ctlSel" placeholder="Search devices" aria-label="Search devices"><label><input type="checkbox" id="pjDMin" checked>Add their minerals to the commodities</label><div class="evAll"><button data-pjd="clear">Clear devices</button></div><div id="pjDList" class="pjList"></div></div>
    <button class="ctlDd" id="pjCBtn" aria-expanded="false">Commodities <span id="pjCNow">none</span> ˅</button>
@@ -480,6 +488,7 @@ body{overflow:auto!important;overflow-x:hidden!important}
  </div>
  <nav class="float" id="mapCrumbs" aria-label="Scope"></nav>
  <aside class="float" id="evFeed" hidden aria-live="polite"><h4 id="evFeedT"></h4><div id="evFeedL"></div></aside>
+ <button id="pjExit" hidden title="Close the project and go back to the starting map">Project ✕ Close</button>
  <nav id="secTabs" role="tablist" aria-label="Section"><button role="tab" data-sec="mine" aria-selected="true" title="Mine land only">Mining</button><button role="tab" data-sec="cont" aria-selected="false" title="Mines, commodities and conflicts and human-rights records">Contention</button><button role="tab" data-sec="trade" aria-selected="false" title="Mines, commodities and trade routes">Trade</button><button role="tab" data-sec="tele" aria-selected="false" title="Telecommunication networks and devices">Telecommunication</button></nav>
  <div class="float" id="zoom"><button id="zin" aria-label="Zoom in">+</button><input type="range" id="zslider" min="0" max="1000" value="0" aria-label="Zoom" aria-orientation="vertical"><button id="zout" aria-label="Zoom out">−</button><button id="zreset" aria-label="Reset view" title="Reset view">⟲</button></div>
  <button class="float" id="center" aria-label="Center the view" title="Center: the world, the selected country, or the selected region"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>Center</button>
@@ -1113,11 +1122,42 @@ const pjRender=()=>{if(sec!=='proj')return;const S=[...pjSet()].sort((a,b)=>a-b)
   if(PJ.trade&&S.length){const fl=pjFlows(ty).sort((a,b)=>b.q-a.q).slice(0,15);
     h+=`<h3>Largest trade routes in the project, ${ty}${ty!==y?' (nearest year with trade data)':''}</h3><table class="fltab"><thead><tr><th>Commodity</th><th>Product</th><th>From → to</th><th>Tonnes</th><th>% of world</th></tr></thead><tbody>${fl.map(f=>`<tr><td><span style="color:${pjColor(f.c)}">●</span> ${esc(COM[f.c].n)}</td><td><span style="color:${FLC[f.k]}">■</span> ${esc(f.g)}</td><td>${esc(flName(f.a))} → ${esc(flName(f.b))}</td><td>${sig(f.q)}</td><td>${(100*f.sh).toFixed(1)}</td></tr>`).join('')||'<tr><td colspan="5">No routes with these settings</td></tr>'}</tbody></table>`}
   $('secIntro').innerHTML=h};
-$('projBtn').addEventListener('click',()=>setSec('proj'));
+
+
+/* ---------- Projects: premade and saved projects (up to 3, kept in this browser) ---------- */
+const NOFL=new Set([20,33,35,46,50,59,68,70,84]);
+const tradeOpts=()=>{for(const o of $('cmd').options){const v=+o.value;o.hidden=sec==='trade'&&v>=0&&NOFL.has(v)}};
+const PJPRE=[];
+const PJKEY='gmt-projects';
+const pjSaved=()=>{try{const a=JSON.parse(localStorage.getItem(PJKEY)||'[]');return Array.isArray(a)?a.slice(0,3):[]}catch(e){return []}};
+const pjName=()=>{const S=[...pjSet()];if(PJ.dev.size&&AP){const ns=[...PJ.dev].map(i=>AP.dev[i][0]);return ns.slice(0,2).join(', ')+(ns.length>2?` +${ns.length-2}`:'')}return S.length?S.slice(0,3).map(c=>COM[c].n).join(', ')+(S.length>3?` +${S.length-3}`:''):'Empty project'};
+const pjState=()=>({name:pjName(),dev:[...PJ.dev].map(i=>AP?AP.dev[i][0]:i),com:[...PJ.com].map(c=>COM[c].n),devMin:PJ.devMin,trade:PJ.trade,cont:PJ.cont,only:PJ.only,tele:PJ.tele,kinds:[...PJ.kinds],cty:PJ.cty,dir:PJ.dir,
+  mines:minesOn,evOff:[...evOff],evMode,teleOn:{...teleOn},teleShade,y:curY(),t:Date.now()});
+const pjApply=async st=>{if(sec!=='proj')setSec('proj');if(!AP)AP=await getData('data/apple');
+  PJ.dev=new Set((st.dev||[]).map(n=>AP.dev.findIndex(d=>d[0]===n)).filter(i=>i>=0));PJ.com=new Set((st.com||[]).map(n=>COM.findIndex(c=>c.n===n)).filter(i=>i>=0));
+  PJ.devMin=st.devMin!==false;PJ.trade=!!st.trade;PJ.cont=!!st.cont;PJ.only=st.only!==false;PJ.tele=!!st.tele;PJ.kinds=new Set(st.kinds||['ore','mid','ref']);PJ.cty=st.cty||'';PJ.dir=st.dir||'both';
+  minesOn=!!st.mines;minesSync();evOff.clear();(st.evOff||[]).forEach(i=>evOff.add(i));evMode=st.evMode||'total';Object.assign(teleOn,st.teleOn||{});teleShade=st.teleShade||'mob';
+  flLastY=null;flAnim={t0:performance.now(),prevY:null};const i=SY.indexOf(st.y);pjChanged();setT(i>=0?i:0)};
+const pjSaveTo=k=>{const a=pjSaved();a[k]=pjState();try{localStorage.setItem(PJKEY,JSON.stringify(a))}catch(e){$('pjSaveMsg').textContent='Could not save in this browser.';return}$('pjSaveMsg').textContent=`Saved to slot ${k+1}.`;pjSaveRows();pjMenu()};
+const pjDel=k=>{const a=pjSaved();a[k]=null;try{localStorage.setItem(PJKEY,JSON.stringify(a))}catch(e){}pjSaveRows();pjMenu()};
+const pjSaveRows=()=>{const a=pjSaved();$('pjSlots').innerHTML=[0,1,2].map(k=>`<button data-pjsave="${k}">Slot ${k+1}: ${a[k]?esc(a[k].name)+' (replace)':'empty'}</button>`).join('')};
+const pjMenu=()=>{const a=pjSaved();let h='<button data-pjnew="1">New empty project</button><div class="ctlLab">Premade projects</div>';
+  h+=PJPRE.length?PJPRE.map((p,i)=>`<button data-pjpre="${i}">${esc(p.name)}</button>`).join(''):'<small>None yet</small>';
+  h+='<div class="ctlLab">Saved projects (this browser)</div>'+[0,1,2].map(k=>a[k]?`<div class="pjRow"><button data-pjload="${k}">${k+1}. ${esc(a[k].name)}</button><button data-pjdel="${k}" aria-label="Delete saved project ${k+1}" title="Delete">×</button></div>`:`<small>${k+1}. empty</small>`).join('');
+  $('projDrop').innerHTML=h};
+$('projBtn').addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$('projDrop').hidden;closeDrops();pjMenu();$('projDrop').hidden=!open;$('projBtn').setAttribute('aria-expanded',String(open))});
+$('projDrop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const d=b.dataset;
+  if(d.pjdel!==undefined){pjDel(+d.pjdel);return}
+  $('projDrop').hidden=true;$('projBtn').setAttribute('aria-expanded','false');
+  if(d.pjnew)setSec('proj');else if(d.pjpre!==undefined)pjApply(PJPRE[+d.pjpre]);else if(d.pjload!==undefined){const s=pjSaved()[+d.pjload];if(s)pjApply(s)}});
+document.addEventListener('click',e=>{if(!e.target.closest('#projWrap')&&!$('projDrop').hidden){$('projDrop').hidden=true;$('projBtn').setAttribute('aria-expanded','false')}});
+$('pjSaveBtn').addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$('pjSaveDrop').hidden;pjClose();$('pjSaveMsg').textContent='';pjSaveRows();$('pjSaveDrop').hidden=!open;$('pjSaveBtn').setAttribute('aria-expanded',String(open))});
+$('pjSaveDrop').addEventListener('click',e=>{const b=e.target.closest('[data-pjsave]');if(!b)return;e.stopPropagation();pjSaveTo(+b.dataset.pjsave)});
+for(const id of ['pjExit','pjExit2'])$(id).addEventListener('click',()=>setSec('mine'));
 
 const setSec=s2=>{sec=s2;stopPlay();closeDrops();for(const b of document.querySelectorAll('[data-sec]'))b.setAttribute('aria-selected',b.dataset.sec===s2);
   SY=SECY[s2]||null;$('per').max=tMax();setTicks();
-  const P2=s2==='proj';if(P2)pjReset();$('projBtn').setAttribute('aria-pressed',String(P2));
+  const P2=s2==='proj';if(P2)pjReset();$('projBtn').setAttribute('aria-pressed',String(P2));document.body.classList.toggle('proj',P2);$('pjExit').hidden=!P2;if(!$('pjSaveDrop').hidden)$('pjSaveDrop').hidden=true;tradeOpts();
   evOn=s2==='cont';flOn=s2==='trade';evSel=null;minesOn=!(s2==='tele'||P2);minesSync();$('ctlCont').hidden=s2!=='cont';$('ctlTrade').hidden=s2!=='trade';$('ctlTele').hidden=s2!=='tele';$('ctlProj').hidden=!P2;if(s2!=='cont')$('evFeed').hidden=true;
   $('secBox').hidden=s2==='mine';$('secTitle').textContent=SECT[s2][0];$('secIntro').textContent=SECT[s2][1];
   $('teleBox').hidden=s2!=='tele';if(P2){pjCtl();pjRender()}
