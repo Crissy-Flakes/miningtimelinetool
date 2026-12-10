@@ -447,6 +447,34 @@ body.dkbg #evFeed .fx a{color:#9fd0ff}
 #secIntro,#flBody,#evBody,#vBox{max-width:100%;overflow-x:auto}
 .fltab td{white-space:normal!important;overflow-wrap:anywhere}
 @media(max-width:820px){html,body{overflow-x:hidden}#stage #evFeed{width:min(64vw,260px)!important;max-height:28vh!important;font-size:10.5px!important;bottom:96px!important}#stage #evFeed .fi{padding:3px 0}.fltab{font-size:12px}}
+
+/* phone: tidy top bar as rows of matching chips */
+@media(max-width:820px){
+#topbar{padding:6px 10px 0!important}
+#topbar .brand{font-size:18px!important;letter-spacing:.01em;padding:2px 40px 6px!important}
+#tbRight #menuBtn{position:absolute!important;top:6px!important;right:8px!important;left:auto!important;bottom:auto!important;z-index:3;height:34px;width:34px;border:0!important;background:none!important;box-shadow:none!important}
+#tbLeft,#tbRight{justify-content:center;gap:8px!important;padding:3px 0 5px!important}
+#tbLeft .float,#tbRight .float{border:1px solid var(--rule)!important;border-top:1px solid var(--rule)!important;border-radius:18px!important;box-shadow:none!important;background:var(--card)!important;overflow:visible}
+#tbRight{position:static!important}
+#tbRight #projBtn{min-height:0!important;height:34px!important;padding:0 14px!important;border:1px solid var(--rule)!important;border-radius:18px!important;background:var(--card)!important;font:600 13px 'IBM Plex Sans',sans-serif!important;box-shadow:none!important}
+#tbLeft .xhead,#tbRight .xhead{min-height:0!important;height:32px!important;padding:0 12px!important;border:0!important;border-radius:18px!important;font:600 13px 'IBM Plex Sans',sans-serif!important;gap:6px!important;background:none!important}
+#tbLeft .xhead .xt,#tbRight .xhead .xt{font:600 13px 'IBM Plex Sans',sans-serif!important}
+#tbLeft .xhead .car,#tbRight .xhead .car{font-size:11px}
+#tbRight #projBtn[aria-pressed=true]{color:var(--ore)}
+#viewToggle{display:flex;padding:2px!important}
+#viewToggle button{height:28px;border-radius:14px!important;border:0!important;font:600 12.5px 'IBM Plex Sans',sans-serif!important;padding:0 11px!important;box-shadow:none!important}
+#viewToggle button[aria-pressed=true]{background:var(--ink)!important;color:var(--card)!important}
+#topbar #evCtl{padding:6px 10px!important;gap:8px!important;background:var(--bg,#f6f5f2)!important;border-top:1px solid var(--rule)!important}
+#topbar #evCtl .ctlDd,#topbar #evCtl #evTypeBtn,#topbar #evCtl #minesBtn,#topbar #evCtl .pjHead button,#topbar #evCtl .evTog button{height:30px;padding:0 11px!important;border:1px solid var(--rule)!important;border-radius:15px!important;background:var(--card)!important;font:500 12.5px 'IBM Plex Sans',sans-serif!important;white-space:nowrap;line-height:28px}
+#topbar #evCtl .evTog{gap:4px!important}
+#topbar #evCtl .evTog button[aria-pressed=true]{border-color:var(--ore)!important;color:var(--ore)!important}
+#topbar #evCtl #minesBtn[aria-pressed=true]{border-color:var(--ore)!important;color:var(--ore)!important}
+#topbar #evCtl .pjHead b{font:700 13px 'IBM Plex Sans',sans-serif;margin-right:2px}
+#topbar #evCtl .ctlDd[aria-expanded=true]{background:var(--ink)!important;color:var(--card)!important;border-color:var(--ink)!important}
+#topbar #evCtl .ctlDd[aria-expanded=true] span{color:inherit!important;opacity:.75}
+#stage #pjExit{top:8px!important;padding:5px 12px!important;font-size:12.5px!important;border-radius:16px}
+#stage #secTabs{top:8px!important;border-radius:18px;border-top-width:1px!important}
+}
 </style>
 </head>
 <body>
