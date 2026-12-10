@@ -420,6 +420,13 @@ body.proj #secTabs,body.proj #cmdBox{display:none!important}
 #topbar #evCtl>div>select,#topbar #evCtl>div>.ctlSel{width:auto!important;max-width:230px}#topbar #evCtl>div>.ctlLab{margin:0}
 #topbar #evCtl [id$=Drop]{position:absolute!important;z-index:70;background:var(--card);box-shadow:0 6px 22px rgba(0,0,0,.16);padding:8px 12px;max-height:min(62vh,560px);overflow:auto;min-width:250px;max-width:360px;border-top:2px solid var(--ink)}
 #topbar #evCtl [id$=Drop][hidden]{display:none!important}
+body.dkbg #stage #evFeed{background:rgba(16,20,28,.66)!important;color:#f3f1ec;border-top-color:#f3f1ec}
+body.dkbg #stage #evFeed.eng{background:rgba(16,20,28,.9)!important}
+body.dkbg #evFeed h4,body.dkbg #evFeed .fi,body.dkbg #evFeed .fx{color:#f3f1ec}
+body.dkbg #evFeed .fi small,body.dkbg #evFeed .fmore,body.dkbg #evFeed .hint,body.dkbg #evFeed .fhead button{color:#c9c4bb}
+body.dkbg #evFeed .fi{border-bottom-color:rgba(255,255,255,.18)}body.dkbg #evFeed .fi:hover{background:rgba(255,255,255,.08)}
+body.dkbg #evFeed .fx a{color:#9fd0ff}
+#stage #evFeed .fi,#stage #evFeed h4{text-shadow:none}
 </style>
 </head>
 <body>
@@ -493,6 +500,8 @@ body.proj #secTabs,body.proj #cmdBox{display:none!important}
   <div id="ctlProj" hidden>
    <div class="pjHead"><b>Project</b><button id="pjSaveBtn" aria-expanded="false" aria-controls="pjSaveDrop">Save</button><button id="pjExit2" aria-label="Close project" title="Close project and go back to the map">×</button></div>
    <div id="pjSaveDrop" class="ctlDrop" hidden><small>Saved in this browser only. Choose a slot:</small><div id="pjSlots"></div><small id="pjSaveMsg" role="status"></small></div>
+   <button class="ctlDd" id="pjBBtn" aria-expanded="false">Background <span id="pjBNow"></span> ˅</button>
+   <div id="pjBDrop" class="ctlDrop" hidden></div>
    <button class="ctlDd" id="pjSBtn" aria-expanded="false">Supply chain <span id="pjSNow">off</span> ˅</button>
    <div id="pjSDrop" class="ctlDrop" hidden><div id="chTitle" class="ctlLab"></div>
     <div class="ctlLab">Company list</div><div id="chCos"></div>
@@ -1044,8 +1053,11 @@ const bgCreditSet=()=>{const c=$('bgCredit');if(!c)return;const live=LIVE.ok&&!L
     night:live?`Night lights: NASA ${Y<2014?'City Lights 2012':'Black Marble 2016'} (VIIRS) via NASA GIBS`:'Night lights: NASA Black Marble 2016 (VIIRS) via NASA GIBS'}[bg]||'';
   const ov=ovForest?(live?' · Forest loss 2001–2024: Hansen et al., Global Forest Change v1.12 (red)':' · Forest loss overlay needs live tiles'):'';
   c.hidden=bg==='none';c.textContent=t+ov+(live||bg==='none'?'':' · Sharp live imagery appears when the page is hosted outside Claude')};
-const setBg=m=>{bg=m;if(m==='none'&&ovForest){ovForest=false;$('ovForest').setAttribute('aria-pressed','false')}for(const b of document.querySelectorAll('[data-bg]'))b.setAttribute('aria-pressed',b.dataset.bg===m);bgCreditSet();schedule()};
-for(const b of document.querySelectorAll('[data-bg]'))b.onclick=()=>setBg(b.dataset.bg);
+const BGN={none:'Plain',ter:'Terrain',sat:'Satellite',way:'Satellite, selected year',night:'Night lights'};
+const pjBgRender=()=>{const d=$('pjBDrop');if(!d)return;d.innerHTML=Object.entries(BGN).map(([k,l])=>`<label><input type="radio" name="pjbg" data-pjbg="${k}"${bg===k?' checked':''}>${l}</label>`).join('');$('pjBNow').textContent=BGN[bg]||''};
+const setBg=m=>{bg=m;document.body.classList.toggle('dkbg',m==='sat'||m==='way'||m==='night');if(m==='none'&&ovForest){ovForest=false;$('ovForest').setAttribute('aria-pressed','false')}for(const b of document.querySelectorAll('[data-bg]'))b.setAttribute('aria-pressed',b.dataset.bg===m);bgCreditSet();schedule()};
+for(const b of document.querySelectorAll('[data-bg]'))b.onclick=()=>{setBg(b.dataset.bg);pjBgRender()};
+$('pjBDrop').addEventListener('change',e=>{e.stopPropagation();const k=e.target.dataset.pjbg;if(k){setBg(k);pjBgRender()}});pjBgRender();
 $('ovForest').onclick=()=>{ovForest=!ovForest;$('ovForest').setAttribute('aria-pressed',String(ovForest));if(ovForest&&bg==='none')setBg('sat');else{bgCreditSet();schedule()}};
 for(const b of document.querySelectorAll('[data-ws]'))b.onclick=()=>{wshow=b.dataset.ws;for(const x of document.querySelectorAll('[data-ws]'))x.setAttribute('aria-pressed',x.dataset.ws===wshow);hover=null;tip.style.display='none';refresh()};
 const setCM=m=>{cmode=m;for(const b of document.querySelectorAll('[data-cm]'))b.setAttribute('aria-pressed',b.dataset.cm===m);hover=null;refresh()};
@@ -1247,7 +1259,7 @@ const projDrawFl=()=>{if(!PJ.trade)return;const y=Math.max(1995,Math.min(2024,cu
   if(u<1)for(const f of prev)if(!cm.has(f.key))flArrow(f,1,flW(f.sh),1-e,null);
   for(const f of cur.sort((a,b)=>b.sh-a.sh)){const o=pm.get(f.key);if(o)flArrow(f,1,flW(o.sh)+(flW(f.sh)-flW(o.sh))*e,1,null);else flArrow(f,e,flW(f.sh),1,null)}
   if(u<1)schedule()};
-const PJDD=[['pjSBtn','pjSDrop'],['pjDBtn','pjDDrop'],['pjCBtn','pjCDrop'],['pjTBtn','pjTDrop'],['pjEBtn','pjEDrop'],['pjLBtn','pjLDrop']];
+const PJDD=[['pjBBtn','pjBDrop'],['pjSBtn','pjSDrop'],['pjDBtn','pjDDrop'],['pjCBtn','pjCDrop'],['pjTBtn','pjTDrop'],['pjEBtn','pjEDrop'],['pjLBtn','pjLDrop']];
 const pjClose=()=>{for(const [b,d] of PJDD)if(!$(d).hidden){$(d).hidden=true;$(b).setAttribute('aria-expanded','false')}};
 for(const [b,d] of PJDD)$(b).addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$(d).hidden;closeDrops();pjClose();$(d).hidden=!open;$(b).setAttribute('aria-expanded',String(open))});
 document.addEventListener('click',e=>{if(!e.target.closest('#evCtl'))pjClose()});
@@ -1863,8 +1875,14 @@ var flHit=[];
 const flFind=(x,y)=>{let best=null,bd=1e9;for(const h of flHit){const tol=h.w/2+4;for(let i=1;i<h.sp.length;i++){const a=h.sp[i-1],b=h.sp[i];if(!a||!b)continue;
   const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2)),d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);
   if(d<=tol&&d-h.w/2<bd){bd=d-h.w/2;best=h.f}}}return best};
+const flRecs=(iso,ci)=>{const y=curY();return EV.R.filter(r=>r.i===iso&&r.c.includes(ci)&&r.t.some(t=>!evOff.has(t))&&(evMode==='year'?r.y===y:(r.y==null||r.y<=y))).sort((a,b)=>(b.y||0)-(a.y||0))};
+const flRecHTML=f=>{if(f.c==null||f.c<0)return '';let h='';const y=curY(),when=evMode==='year'?`in ${y}`:`up to ${y}`;
+  for(const [iso,role] of [[f.a,'Exporter'],[f.b,'Importer']]){const seen=new Set(),R=flRecs(iso,f.c).filter(r=>!seen.has(r.ti)&&seen.add(r.ti));
+    h+=`<div style="margin-top:5px"><b>${role}, ${esc(flName(iso))}:</b> ${R.length} contention record${R.length===1?'':'s'} for ${esc(COM[f.c].n)} ${when}${R.length?'':' (with the selected types)'}</div>`;
+    h+=R.slice(0,3).map(r=>`<div style="margin-left:10px"><span style="color:${EV.T[r.t.find(t=>!evOff.has(t))][2]}">◆</span> ${r.y??'n.d.'}: ${esc(r.ti.length>90?r.ti.slice(0,88)+'…':r.ti)}</div>`).join('')+(R.length>3?`<div style="margin-left:10px"><small>… ${R.length-3} more</small></div>`:'')}
+  return h};
 const flTip=f=>{const usd=f.v*1000,pr=f.q>0?usd/f.q:null,money=x=>x>=1e9?'$'+sig(x/1e9)+' billion':x>=1e6?'$'+sig(x/1e6)+' million':'$'+fmt(x,0);
-  return `<b>${esc(f.c>=0&&COM[f.c]?COM[f.c].n:'')}</b> · ${esc(f.gl||'')}<br>${esc(flName(f.a))} → ${esc(flName(f.b))}, ${f.y}<br>Amount: <b>${sig(f.q)} t</b> (${(100*f.sh).toFixed(1)}% of world trade in this product)<br>Value: <b>${money(usd)}</b>${pr!=null?`<br>Average price: <b>${money(pr)} per tonne</b>`:''}<br><small>CEPII BACI (HS92); value is the declared trade value in US dollars</small>`};
+  return `<b>${esc(f.c>=0&&COM[f.c]?COM[f.c].n:'')}</b> · ${esc(f.gl||'')}<br>${esc(flName(f.a))} → ${esc(flName(f.b))}, ${f.y}<br>Amount: <b>${sig(f.q)} t</b> (${(100*f.sh).toFixed(1)}% of world trade in this product)<br>Value: <b>${money(usd)}</b>${pr!=null?`<br>Average price: <b>${money(pr)} per tonne</b>`:''}${sec==='proj'&&EV?flRecHTML(f):''}<br><small>CEPII BACI (HS92); value is the declared trade value in US dollars</small>`};
 const flAll=y=>{if(!flF||!flF.F)return [];const out=[];(flF.F.y[String(y)]||[]).forEach(a=>{if(flOffG.has(a[0]))return;const k=FLK(flF.F.g[a[0]]),tot=a[1]||1;for(const f of a.slice(2)){if(flCty&&!((flMapDir!=='imp'&&f[0]===flCty)||(flMapDir!=='exp'&&f[1]===flCty)))continue;out.push({a:f[0],b:f[1],q:f[2],v:f[3],y,c:cmd,gl:flF.F.g[a[0]][0],k,g:a[0],sh:Math.min(1,f[2]/tot),key:f[0]+'|'+f[1]+'|'+a[0]})}});return out};
 const flW=sh=>1.2+20*Math.sqrt(sh);
 const flArrow=(fl,u,w,alpha,sel)=>{const pa=flPt(fl.a),pb=flPt(fl.b);if(!pa||!pb||fl.a===fl.b)return;const ip=view==='flat'?(t=>{const dx=pb[0]-pa[0],dy=pb[1]-pa[1],d=Math.hypot(dx,dy);return [pa[0]+dx*t,Math.max(-84,Math.min(84,pa[1]+dy*t+Math.sin(Math.PI*t)*Math.min(8,d*.1)))]}):d3.geoInterpolate(pa,pb),n=Math.max(8,Math.ceil(40*u));
@@ -2107,7 +2125,7 @@ Promise.all([getData('data/data'),getData('data/world')]).then(([d,w])=>{D0=d;
   for(const b of document.querySelectorAll('[data-m]'))b.setAttribute('aria-pressed',b.dataset.m===measure);
   for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',b.dataset.l===layer);
   for(const b of document.querySelectorAll('[data-cm]'))b.setAttribute('aria-pressed',b.dataset.cm===cmode);
-  for(const b of document.querySelectorAll('[data-bg]'))b.setAttribute('aria-pressed',b.dataset.bg===bg);
+  for(const b of document.querySelectorAll('[data-bg]'))b.setAttribute('aria-pressed',b.dataset.bg===bg);document.body.classList.toggle('dkbg',bg==='sat'||bg==='way'||bg==='night');if(typeof pjBgRender==='function')pjBgRender();
   COM=d.commodities||[];$('cmd').innerHTML='<option value="-1">All mines</option>'+COM.map((c,i)=>`<option value="${i}">${esc(c.n)} — ${fmt(c.fx,0)} mines, ${fmt(c.ax,0)} km²</option>`).join('');
   fit();setPer(24);crumbs();route();
 }).catch(()=>{$('status').textContent='The data files could not be loaded. Keep index.html together with its data and vendor folders.'});
