@@ -801,7 +801,7 @@ let ovForest=false;
 const liveFail=key=>{delete BG.loading[key];if(!LIVE.ok&&++LIVE.fails>=4){LIVE.off=true;bgCreditSet()}};
 const BGT=[[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1],[2,2],[3,0],[3,1],[3,2],[4,0],[4,1],[4,2],[5,0],[5,1],[5,2]];
 const BGROW=[[-60,-10],[-10,40],[40,90]];
-const bgInit=()=>{if(BG.gl||BG.fail)return !!BG.gl;const c=$('bgmap');const gl=c.getContext('webgl2',{premultipliedAlpha:false})||c.getContext('webgl',{premultipliedAlpha:false});
+const bgInit=()=>{if(BG.gl||BG.fail)return !!BG.gl;const c=$('bgmap');if(!c.__lostHook){c.__lostHook=1;c.addEventListener('webglcontextlost',e=>{e.preventDefault();BG.gl=null;BG.tex={};BG.loading={};BG.fail=false;BG.prog=null},false);c.addEventListener('webglcontextrestored',()=>schedule(),false)}const gl=c.getContext('webgl2',{premultipliedAlpha:false})||c.getContext('webgl',{premultipliedAlpha:false});
   if(!gl){BG.fail=true;return false}
   const vs=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
   const fs=`precision highp float;uniform vec2 res;uniform float dpr,mode,k,lam,phi,gam;uniform vec4 fl;uniform vec4 bb;uniform sampler2D tex;
@@ -825,7 +825,7 @@ const bgInit=()=>{if(BG.gl||BG.fail)return !!BG.gl;const c=$('bgmap');const gl=c
   BG.gl=gl;BG.u=n=>gl.getUniformLocation(BG.prog,n);BG.max=gl.getParameter(gl.MAX_TEXTURE_SIZE);BG.gl2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;return true};
 const bgLoad=(key,src,cors,onfail)=>{if(BG.tex[key]||BG.loading[key])return;BG.loading[key]=true;const im=new Image();if(cors)im.crossOrigin='anonymous';
   im.onload=()=>{const gl=BG.gl;if(!gl)return;const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
-    try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)}catch(e){BG.fail=true;return}
+    try{gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im)}catch(e){gl.deleteTexture(t);if(cors){LIVE.off=true;bgCreditSet();schedule();return}delete BG.loading[key];return}
     const mip=BG.gl2;if(mip)gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -1171,7 +1171,7 @@ const chBuild0=(c,y)=>{const ty=Math.max(1995,Math.min(2024,y)),all=new Map(),or
 let chMk=[];
 const chDraw=()=>{chMk=[];const c=chCo(),B=chBuild();if(!c||!B)return;flCent.HQ=c.hq;
   if(CHN.mines&&PTS&&curY()>=YR[0]&&(mode==='world'||mode==='large')){const r=Math.max(1.6,Math.min(4.5,1.2*Math.sqrt(zk))),cis=new Set(B.sm.map(g=>g.ci));
-    for(let i=0;i<PTS.id.length;i++){if(PTS.p[i]>per||!B.src.has(PTS.iso[i]))continue;const cm=PTS.cm[i].find(x=>cis.has(x));if(cm===undefined)continue;
+    for(let i=0;i<PTS.id.length;i++){if(PTS.p[i]!==per||!B.src.has(PTS.iso[i]))continue;const cm=PTS.cm[i].find(x=>cis.has(x));if(cm===undefined)continue;
       if(!B.ore.some(o=>o.a===PTS.iso[i]&&o.c===cm))continue;const lo=PTS.lon[i],la=PTS.lat[i];if(!visible(lo,la))continue;const q=P(lo,la);if(!q)continue;
       ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle='#8d6e63';ctx.globalAlpha=.8;ctx.fill()}ctx.globalAlpha=1}
   if(CHN.ore){const u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3),key=o=>o.c+'|'+o.a+'|'+o.b,prev=flAnim.prevY!=null?(chBuild(flAnim.prevY)||{ore:[]}).ore:[],pm=new Map(prev.map(o=>[key(o),o])),cm=new Set(B.ore.map(key));
@@ -1236,7 +1236,7 @@ const pjReset=()=>{PJ.chain=null;SECY.proj=yrs(1970,2026);SY=SECY.proj;$('per').
 const projOutline=()=>{let f=null;if(cfile&&cfile.ol&&cfile.ol.length){if(!cfile.ol2)cfile.ol2=geoOf(decode(cfile.ol));f=cfile.ol2}else f=landF.find(f=>(f.id!==undefined?N2I[f.id]:N2I['name:'+f.properties.name])===selIso);if(f){ctx.beginPath();path(f);ctx.strokeStyle=css('--ink');ctx.lineWidth=1.2;ctx.stroke()}};
 const projDots=()=>{dots=[];circ=[];const S=pjSet();if(!S.size||!PTS)return;
   const r=Math.max(1.6,Math.min(5,1.3*Math.sqrt(zk))),iso=mode!=='world'?selIso:null;
-  for(let i=0;i<PTS.id.length;i++){if(PTS.p[i]>per||(iso&&PTS.iso[i]!==iso))continue;const c=PTS.cm[i].find(x=>S.has(x));if(c===undefined)continue;const lo=PTS.lon[i],la=PTS.lat[i];if(!visible(lo,la))continue;
+  for(let i=0;i<PTS.id.length;i++){if(PTS.p[i]!==per||(iso&&PTS.iso[i]!==iso))continue;const c=PTS.cm[i].find(x=>S.has(x));if(c===undefined)continue;const lo=PTS.lon[i],la=PTS.lat[i];if(!visible(lo,la))continue;
     const q=P(lo,la);if(!q||q[0]<-5||q[0]>W+5||q[1]<-5||q[1]>H+5)continue;dots.push([q[0],q[1],i]);ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=pjColor(c);ctx.globalAlpha=.85;ctx.fill()}ctx.globalAlpha=1};
 const pjLoadFlows=()=>{if(!PJ.trade)return;supLoad().then(()=>{for(const c of pjSet()){if(PJF[c]!==undefined)continue;PJF[c]=null;const k=String(c);supFile(k).then(f=>{PJF[c]=f&&f.k[k]&&f.k[k].F?f.k[k].F:false;schedule();pjCtl();pjRender()})}})};
 const pjFlows=y=>{const out=[];if(!PJ.trade)return out;for(const c of pjSet()){const F=PJF[c];if(!F)continue;for(const a of (F.y[String(y)]||[])){const k=FLK(F.g[a[0]]);if(!PJ.kinds.has(k))continue;const tot=a[1]||1;
