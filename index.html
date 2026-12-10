@@ -873,7 +873,7 @@ const drawDots=iso=>{
 };
 const draw=()=>{
   if(!proj)return;syncZoom();
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);flHit=[];
   const img=drawBg();
   if(!img){if(view==='flat'){ctx.fillStyle=css('--sea');ctx.fillRect(0,0,W,H)}
     ctx.beginPath();path({type:'Sphere'});ctx.fillStyle=css('--sea');ctx.fill();
@@ -1073,7 +1073,7 @@ const projDots=()=>{dots=[];circ=[];const S=pjSet();if(!S.size||!PTS)return;
     const q=P(lo,la);if(!q||q[0]<-5||q[0]>W+5||q[1]<-5||q[1]>H+5)continue;dots.push([q[0],q[1],i]);ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=pjColor(c);ctx.globalAlpha=.85;ctx.fill()}ctx.globalAlpha=1};
 const pjLoadFlows=()=>{if(!PJ.trade)return;supLoad().then(()=>{for(const c of pjSet()){if(PJF[c]!==undefined)continue;PJF[c]=null;const k=String(c);supFile(k).then(f=>{PJF[c]=f&&f.k[k]&&f.k[k].F?f.k[k].F:false;schedule();pjCtl();pjRender()})}})};
 const pjFlows=y=>{const out=[];if(!PJ.trade)return out;for(const c of pjSet()){const F=PJF[c];if(!F)continue;for(const a of (F.y[String(y)]||[])){const k=FLK(F.g[a[0]]);if(!PJ.kinds.has(k))continue;const tot=a[1]||1;
-  for(const f of a.slice(2)){if(PJ.cty&&!((PJ.dir!=='imp'&&f[0]===PJ.cty)||(PJ.dir!=='exp'&&f[1]===PJ.cty)))continue;out.push({a:f[0],b:f[1],q:f[2],k,g:F.g[a[0]][0],c,sh:Math.min(1,f[2]/tot),key:c+'|'+a[0]+'|'+f[0]+'|'+f[1]})}}}return out};
+  for(const f of a.slice(2)){if(PJ.cty&&!((PJ.dir!=='imp'&&f[0]===PJ.cty)||(PJ.dir!=='exp'&&f[1]===PJ.cty)))continue;out.push({a:f[0],b:f[1],q:f[2],v:f[3],y,gl:F.g[a[0]][0],k,g:F.g[a[0]][0],c,sh:Math.min(1,f[2]/tot),key:c+'|'+a[0]+'|'+f[0]+'|'+f[1]})}}}return out};
 const projDrawFl=()=>{if(!PJ.trade)return;const y=Math.max(1995,Math.min(2024,curY()));
   const cur=pjFlows(y),u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3);
   const prev=flAnim.prevY!=null?pjFlows(flAnim.prevY):[],pm=new Map(prev.map(f=>[f.key,f])),cm=new Set(cur.map(f=>f.key));
@@ -1280,7 +1280,7 @@ $('flPDrop').addEventListener('change',e=>{const c=e.target.closest('[data-flg]'
 $('flPDrop').addEventListener('click',e=>{const b=e.target.closest('[data-flall]');if(!b||!flF||!flF.F)return;flOffG.clear();if(b.dataset.flall==='0')flF.F.g.forEach((g,i)=>flOffG.add(i));flPrevSnap=null;renderFlCtl();renderFl();schedule()});
 const TLL=[['cab','Submarine cables','#0f7c86'],['ix','Internet exchange points','#8e24aa'],['dc','Data centres','#2e7d32']];
 const TLS=[['mob','Mobile subscriptions per 100 people'],['inet','Internet users, %'],['bb','Fixed broadband per 100 people'],['apple','Device minerals: supply countries'],['none','None']];
-const renderTeleCtl=()=>{$('tlLList').innerHTML=TLL.map(([k,l,c])=>`<label><input type="checkbox" data-tlk="${k}"${teleOn[k]?' checked':''}><i style="background:${c}"></i>${l}</label>`).join('')+'<label title="Needs OpenStreetMap (Overpass) access"><input type="checkbox" disabled>Land and cross-border fibre <small>(no data access)</small></label><label title="Needs OpenStreetMap (Overpass) access"><input type="checkbox" disabled>Cell towers <small>(no data access)</small></label>';
+const renderTeleCtl=()=>{$('tlLList').innerHTML=TLL.map(([k,l,c])=>`<label><input type="checkbox" data-tlk="${k}"${teleOn[k]?' checked':''}><i style="background:${c}"></i>${l}</label>`).join('');
   const n=TLL.filter(t=>teleOn[t[0]]).length;$('tlLNow').textContent=n===TLL.length?'all':n+' of '+TLL.length;
   $('tlSDrop').innerHTML=TLS.map(([v,l])=>`<label><input type="radio" name="tsh2" value="${v}"${teleShade===v?' checked':''}>${l}</label>`).join('');$('tlSNow').textContent=(TLS.find(t=>t[0]===teleShade)||['',''])[1].split(' per')[0].split(',')[0]};
 $('tlLDrop').addEventListener('change',e=>{const c=e.target.closest('[data-tlk]');if(!c)return;teleOn[c.dataset.tlk]=c.checked;renderTeleCtl();teleRender();schedule();legend()});
@@ -1493,6 +1493,7 @@ const polyTip=o=>{
   <tr><td>Trends NDVI · bare · night light</td><td>${TR[t[0]]} · ${TR[t[1]]} · ${TR[t[2]]}</td></tr></table>`};
 const hoverAt=e=>{if(tab==='apple'){appleHover(e);return}lastPt={clientX:e.clientX,clientY:e.clientY};
   if(evOn&&EV){const o=evFind(e.clientX,e.clientY);if(o){showTip(e,evTip(o));cv.style.cursor='pointer';if(hover||hoverReg){hover=null;hoverReg=null;schedule()}return}}
+  if(flHit.length){const o=flFind(e.clientX,e.clientY);if(o){showTip(e,flTip(o));cv.style.cursor='default';return}}
   if(teleAct()&&TL){const o=teleFind(e.clientX,e.clientY);if(o){showTip(e,teleTip(o));cv.style.cursor='pointer';return}
     if(!showMines()){const ll2=llAt(e),f=ll2&&landF.find(f=>d3.geoContains(f,ll2)),h2=f?teleTip(null,isoF(f)):'';if(h2)showTip(e,h2);else tip.style.display='none';cv.style.cursor=f?'pointer':'';return}}
   const ll=llAt(e);let h=null,hr=null,html='';
@@ -1681,10 +1682,17 @@ const FLC={ore:'#c62828',ref:'#1565c0',mid:'#7b3fa0'},FLN={ore:'Ores and concent
 const flOffG=new Set();let flCty='',flMapDir='both';let flAnim={t0:0,prevY:null},flLastY=null,flPrevSnap=null;
 const flAnimStart=()=>{const y=sec==='proj'?Math.max(1995,Math.min(2024,curY())):flYear();if(y===flLastY)return;flAnim={t0:performance.now(),prevY:flLastY};flLastY=y};
 // flows of one year with each flow's share of world trade in its product group
-const flAll=y=>{if(!flF||!flF.F)return [];const out=[];(flF.F.y[String(y)]||[]).forEach(a=>{if(flOffG.has(a[0]))return;const k=FLK(flF.F.g[a[0]]),tot=a[1]||1;for(const f of a.slice(2)){if(flCty&&!((flMapDir!=='imp'&&f[0]===flCty)||(flMapDir!=='exp'&&f[1]===flCty)))continue;out.push({a:f[0],b:f[1],q:f[2],k,g:a[0],sh:Math.min(1,f[2]/tot),key:f[0]+'|'+f[1]+'|'+a[0]})}});return out};
+var flHit=[];
+const flFind=(x,y)=>{let best=null,bd=1e9;for(const h of flHit){const tol=h.w/2+4;for(let i=1;i<h.sp.length;i++){const a=h.sp[i-1],b=h.sp[i];if(!a||!b)continue;
+  const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L2)),d=Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);
+  if(d<=tol&&d-h.w/2<bd){bd=d-h.w/2;best=h.f}}}return best};
+const flTip=f=>{const usd=f.v*1000,pr=f.q>0?usd/f.q:null,money=x=>x>=1e9?'$'+sig(x/1e9)+' billion':x>=1e6?'$'+sig(x/1e6)+' million':'$'+fmt(x,0);
+  return `<b>${esc(f.c>=0&&COM[f.c]?COM[f.c].n:'')}</b> · ${esc(f.gl||'')}<br>${esc(flName(f.a))} → ${esc(flName(f.b))}, ${f.y}<br>Amount: <b>${sig(f.q)} t</b> (${(100*f.sh).toFixed(1)}% of world trade in this product)<br>Value: <b>${money(usd)}</b>${pr!=null?`<br>Average price: <b>${money(pr)} per tonne</b>`:''}<br><small>CEPII BACI (HS92); value is the declared trade value in US dollars</small>`};
+const flAll=y=>{if(!flF||!flF.F)return [];const out=[];(flF.F.y[String(y)]||[]).forEach(a=>{if(flOffG.has(a[0]))return;const k=FLK(flF.F.g[a[0]]),tot=a[1]||1;for(const f of a.slice(2)){if(flCty&&!((flMapDir!=='imp'&&f[0]===flCty)||(flMapDir!=='exp'&&f[1]===flCty)))continue;out.push({a:f[0],b:f[1],q:f[2],v:f[3],y,c:cmd,gl:flF.F.g[a[0]][0],k,g:a[0],sh:Math.min(1,f[2]/tot),key:f[0]+'|'+f[1]+'|'+a[0]})}});return out};
 const flW=sh=>1.2+20*Math.sqrt(sh);
 const flArrow=(fl,u,w,alpha,sel)=>{const pa=flPt(fl.a),pb=flPt(fl.b);if(!pa||!pb||fl.a===fl.b)return;const ip=d3.geoInterpolate(pa,pb),n=Math.max(8,Math.ceil(40*u));
   const pts=[];for(let k=0;k<=n;k++)pts.push(ip(u*k/n));const on=!sel||fl.a===sel||fl.b===sel;
+  if(alpha>=1&&u>=.98){const sp=pts.map(q=>visible(q[0],q[1])?P(q[0],q[1]):null);flHit.push({f:fl,sp,w})}
   ctx.globalAlpha=alpha*(on?.82:.16);ctx.strokeStyle=FLC[fl.k];ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();path({type:'LineString',coordinates:pts});ctx.stroke();
   const tip2=ip(u),back=ip(Math.max(0,u-.04));if(visible(tip2[0],tip2[1])){const p2=P(tip2[0],tip2[1]),p1=P(back[0],back[1]);if(p2&&p1){const dx=p2[0]-p1[0],dy=p2[1]-p1[1],d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,L2=5+2.2*w,Wd=3.5+1.6*w;
     ctx.beginPath();ctx.moveTo(p2[0]+ux*L2*.55,p2[1]+uy*L2*.55);ctx.lineTo(p2[0]-ux*L2*.45-uy*Wd,p2[1]-uy*L2*.45+ux*Wd);ctx.lineTo(p2[0]-ux*L2*.45+uy*Wd,p2[1]-uy*L2*.45-ux*Wd);ctx.closePath();ctx.fillStyle=FLC[fl.k];ctx.fill()}}
