@@ -918,7 +918,7 @@ const draw=()=>{
   if(land){if(!img){ctx.beginPath();path(land);ctx.fillStyle=css('--land');ctx.fill()}ctx.beginPath();path(borders);ctx.strokeStyle=img?'rgba(255,255,255,.55)':css('--edge');ctx.lineWidth=img?.8:.6;ctx.stroke()}
   if(devOn&&AP)drawApple();
   if(sec==='chain'){vShadeDraw();chDraw();drawGed();drawEv();return}
-  if(sec==='proj'){teleShadeDraw();vShadeDraw();if(mode!=='world'&&selIso){projOutline();if(mode!=='large'){drawRegions();if(minesOn)drawPolys()}else drawRegions()}if(minesOn)projDots();drawTele();projDrawFl();if(PJ.chain)chDraw();drawGed();drawEv();return}
+  if(sec==='proj'){teleShadeDraw();vShadeDraw();const mOn=minesOn&&curY()>=YR[0];if(mode!=='world'&&selIso){projOutline();drawRegions();if(mOn&&mode!=='large')drawPolys()}if(mOn&&(mode==='world'||mode==='large'))projDots();drawTele();projDrawFl();if(PJ.chain)chDraw();drawGed();drawEv();return}
   teleShadeDraw();vShadeDraw();
   if(!showMines()){drawTele();drawFl();drawGed();drawEv();return}
   // selected country's outline: dissolved from the same simplified admin-1 units as the region lines, so they coincide
@@ -1077,7 +1077,7 @@ const SECT={mine:['',''],
   proj:['Project',''],
   chain:['Supply chain',''],
   tele:['Telecommunication','Telecommunication networks and the devices that use them. Use the Layers and Country shading menus at the top left of the map; the Mining layer button adds the mines, which start switched off here.']};
-const showMines=()=>minesOn;
+const showMines=()=>minesOn&&(sec==='mine'||curY()>=YR[0]);
 const tMax=()=>sec==='mine'?YR.length-2:SY.length-1;
 const curY=()=>sec==='mine'?YR[per+1]:SY[Math.min(ti,SY.length-1)];
 const perFor=y=>{let p=0;for(let i=0;i<YR.length-1;i++)if(YR[i+1]<=y)p=i;return p};
@@ -1165,20 +1165,23 @@ const chBuild0=(c,y)=>{const ty=Math.max(1995,Math.min(2024,y)),all=new Map(),or
   for(const g of all.values()){const F=CHF[g.ci],rs=[];
     if(F)for(const a of (F.y[String(ty)]||[])){if(FLK(F.g[a[0]])!=='ore')continue;const tot=a[1]||1;
       for(const r of a.slice(2)){if(r[1]!==g.iso||r[0]===g.iso)continue;const f=chFlag(r[0],g.ci,y);if(!f.ok)continue;rs.push({a:r[0],b:g.iso,q:r[2],v:r[3],y:ty,c:g.ci,gl:F.g[a[0]][0],k:'ore',sh:Math.min(1,r[2]/tot),f})}}
-    g.via=[...new Set(rs.map(o=>o.a))];g.own=g.f.ok;
+    g.via=[...new Set(rs.map(o=>o.a))];g.viaF=rs;g.own=g.f.ok;
     if(!(g.own||(CHN.via&&g.via.length)))continue;sm.push(g);cs.add(g.iso);for(const o of rs){ore.push(o);src.add(o.a)}}
   return {sm,ore,src,cs,ty}};
 let chMk=[];
 const chDraw=()=>{chMk=[];const c=chCo(),B=chBuild();if(!c||!B)return;flCent.HQ=c.hq;
-  if(CHN.mines&&PTS){const r=Math.max(1.6,Math.min(4.5,1.2*Math.sqrt(zk))),cis=new Set(B.sm.map(g=>g.ci));
-    for(let i=0;i<PTS.id.length;i++){if(!B.src.has(PTS.iso[i]))continue;const cm=PTS.cm[i].find(x=>cis.has(x));if(cm===undefined)continue;
+  if(CHN.mines&&PTS&&curY()>=YR[0]&&(mode==='world'||mode==='large')){const r=Math.max(1.6,Math.min(4.5,1.2*Math.sqrt(zk))),cis=new Set(B.sm.map(g=>g.ci));
+    for(let i=0;i<PTS.id.length;i++){if(PTS.p[i]>per||!B.src.has(PTS.iso[i]))continue;const cm=PTS.cm[i].find(x=>cis.has(x));if(cm===undefined)continue;
       if(!B.ore.some(o=>o.a===PTS.iso[i]&&o.c===cm))continue;const lo=PTS.lon[i],la=PTS.lat[i];if(!visible(lo,la))continue;const q=P(lo,la);if(!q)continue;
       ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle='#8d6e63';ctx.globalAlpha=.8;ctx.fill()}ctx.globalAlpha=1}
   if(CHN.ore){const u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3),key=o=>o.c+'|'+o.a+'|'+o.b,prev=flAnim.prevY!=null?(chBuild(flAnim.prevY)||{ore:[]}).ore:[],pm=new Map(prev.map(o=>[key(o),o])),cm=new Set(B.ore.map(key));
     if(u<1)for(const o of prev)if(!cm.has(key(o)))flArrow(o,1,flW(o.sh),1-e,null);
     for(const o of B.ore.slice().sort((a,b)=>b.q-a.q)){const p0=pm.get(key(o));if(p0)flArrow(o,1,flW(p0.sh)+(flW(o.sh)-flW(p0.sh))*e,1,null);else flArrow(o,e,flW(o.sh),1,null)}if(u<1)schedule()}
-  if(CHN.hq){const by=new Map();for(const g of B.sm){const k=g.iso;if(!by.has(k))by.set(k,[]);by.get(k).push(g)}
-    for(const [iso,gs] of by){const n=d3.sum(gs,g=>g.list.length);flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},1,Math.min(14,1.4+1.3*Math.sqrt(n)),1,null)}}
+  if(CHN.hq){const grp=BB=>{const by=new Map();for(const g of BB.sm){if(!by.has(g.iso))by.set(g.iso,[]);by.get(g.iso).push(g)}return by},hw=gs=>Math.min(14,1.4+1.3*Math.sqrt(d3.sum(gs,g=>g.list.length)));
+    const u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3),cur=grp(B),PB=flAnim.prevY!=null?chBuild(flAnim.prevY):null,prev=PB?grp(PB):new Map();
+    if(u<1)for(const [iso,gs] of prev)if(!cur.has(iso))flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},1,hw(gs),1-e,null);
+    for(const [iso,gs] of cur){const p0=prev.get(iso),w=hw(gs);if(p0)flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},1,hw(p0)+(w-hw(p0))*e,1,null);else flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},PB?e:1,w,1,null)}
+    if(u<1)schedule()}
   for(const g of B.sm){const p=flPt(g.iso);if(!p||!visible(p[0],p[1]))continue;const q=P(p[0],p[1]);if(!q)continue;const ms=chMetals(),k=ms.indexOf(g.m),ang=k/ms.length*6.283,dx=Math.cos(ang)*14,dy=Math.sin(ang)*14,s=5+Math.sqrt(g.list.length)*2;
     const x=q[0]+dx,yy=q[1]+dy;ctx.fillStyle=pjColorM(g.m);ctx.strokeStyle='#fff';ctx.lineWidth=1.2;ctx.fillRect(x-s,yy-s,2*s,2*s);ctx.strokeRect(x-s,yy-s,2*s,2*s);
     ctx.fillStyle='#fff';ctx.font='600 10px IBM Plex Sans,sans-serif';ctx.textAlign='center';ctx.fillText(String(g.list.length),x,yy+3.5);chMk.push([x,yy,s+2,g])}
@@ -1187,7 +1190,16 @@ const MCOL={Mica:'#9e9d24',Cobalt:'#1565c0',Lithium:'#00897b',Gold:'#c9a227',Tin
 const pjColorM=m=>MCOL[m]||'#555';
 const chTipF=g=>{const y=curY(),p=g.f.p;return `<b>${esc(g.m)} smelters and refiners in ${esc(flName(g.iso))}</b> (${g.list.length})<br>${g.list.slice(0,12).map(esc).join('<br>')}${g.list.length>12?`<br>… and ${g.list.length-12} more`:''}<br><br>Political Terror Scale, highest of the three sources: <b>${p?p[1]:'no score'}</b>${p&&p[0]!==y?` (${p[0]})`:''}<br>Contention records for ${esc(g.m)} in ${esc(flName(g.iso))} up to ${y}: <b>${g.f.n}</b>${g.via.length?`<br>Imports ${esc(g.m)} ore from countries that meet the test: <b>${g.via.map(flName).map(esc).join(', ')}</b>`:''}`};
 const chFind=(x,y)=>{for(let i=chMk.length-1;i>=0;i--){const m=chMk[i];if(Math.abs(m[0]-x)<=m[2]&&Math.abs(m[1]-y)<=m[2])return m[3]}return null};
-const hqTip=f=>`<b>${esc(flName(f.a))} → ${esc(chCo().n)} headquarters</b><br>${f.hq.map(g=>`<span style="color:${pjColorM(g.m)}">■</span> ${esc(g.m)}: ${g.list.length} smelter${g.list.length>1?'s or refiners':' or refiner'}`).join('<br>')}<br><small>Listed in ${esc(chCo().n)}'s smelter and refiner list; the arrow shows the listed link, not a shipment</small>`;
+const chRecs=(iso,ci,y)=>EV?EV.R.filter(r=>r.i===iso&&r.c.includes(ci)&&r.y!=null&&r.y>=MINE0&&r.y<=y).sort((a,b)=>b.y-a.y):[];
+const chRecHTML=(iso,ci,y)=>{const seen=new Set(),R=chRecs(iso,ci,y).filter(r=>!seen.has(r.ti)&&seen.add(r.ti));if(!R.length)return '';return `<div style="margin:2px 0 4px 10px">${R.slice(0,3).map(r=>`<div><span style="color:${EV.T[r.t[0]][2]}">◆</span> ${r.y}: ${esc(r.ti.length>90?r.ti.slice(0,88)+'…':r.ti)}</div>`).join('')}${R.length>3?`<div><small>… ${R.length-3} more</small></div>`:''}</div>`};
+const ptsTxt=f=>f.p?`Political Terror Scale ${f.p[1]}${f.p[0]!==curY()?` (${f.p[0]})`:''}`:'no Political Terror Scale score';
+const hqTip=f=>{const y=curY(),c=chCo();let h=`<b>${esc(flName(f.a))} → ${esc(c.n)} headquarters</b>`;
+  for(const g of f.hq){h+=`<div style="margin-top:6px"><span style="color:${pjColorM(g.m)}">■</span> <b>${esc(g.m)}</b>: ${g.list.length} listed smelter${g.list.length>1?'s or refiners':' or refiner'}</div>`;
+    h+=`<div style="margin-left:10px">${esc(flName(g.iso))} itself: ${ptsTxt(g.f)}; ${g.f.n} contention record${g.f.n===1?'':'s'} for ${esc(g.m)} since ${MINE0}</div>`+chRecHTML(g.iso,g.ci,y);
+    if(g.viaF&&g.viaF.length){const by=new Map();for(const o of g.viaF)if(!by.has(o.a))by.set(o.a,o);
+      h+=`<div style="margin-left:10px">Supplied with ${esc(g.m)} ore by:</div>`;
+      for(const [a,o] of by)h+=`<div style="margin-left:20px">${esc(flName(a))}: ${sig(o.q)} t in ${o.y}; ${ptsTxt(o.f)}; ${o.f.n} contention record${o.f.n===1?'':'s'}</div>`+chRecHTML(a,g.ci,y).replace('margin:2px 0 4px 10px','margin:2px 0 4px 30px')}}
+  return h+`<small>From ${esc(c.n)}'s smelter and refiner list; the arrow is the listed link, not a shipment. Scores and records are country-level.</small>`};
 const chCtl=()=>{if(sec!=='proj')return;const c=chCo();$('chTitle').textContent=c?c.n+' supply chain':'No company list selected';$('pjSNow').textContent=c?c.n:'off';
   $('chCos').innerHTML=`<label><input type="radio" name="chco" data-chco2=""${PJ.chain?'':' checked'}>None</label>`+(AP&&AP.CH?Object.entries(AP.CH).map(([k,o])=>`<label><input type="radio" name="chco" data-chco2="${k}"${PJ.chain===k?' checked':''}>${esc(o.n)} <small>(${o.s.length} smelters and refiners)</small></label>`).join(''):'<small>Loading…</small>');
   $('chMetals').innerHTML=chMetals().map(m=>`<label><input type="checkbox" data-chm="${esc(m)}"${CHN.off.has(m)?'':' checked'}><i style="background:${pjColorM(m)}"></i>${esc(m)}</label>`).join('');
@@ -1201,8 +1213,9 @@ const chHTML=()=>{const c=chCo(),B=chBuild();if(!c)return '';if(!B)return '<p cl
   h+=`<h3>Ore shipped to those countries, ${B.ty}</h3><table class="fltab"><thead><tr><th>Metal</th><th>From → to</th><th>Tonnes</th><th>PTS (source)</th><th>Contention records (source)</th></tr></thead><tbody>${B.ore.sort((a,b)=>b.q-a.q).map(o=>`<tr><td>${esc(COM[o.c].n)}</td><td>${esc(flName(o.a))} → ${esc(flName(o.b))}</td><td>${sig(o.q)}</td><td>${o.f.p?o.f.p[1]:'–'}</td><td>${o.f.n}</td></tr>`).join('')||'<tr><td colspan="5">No ore routes meet the test in the trade data</td></tr>'}</tbody></table>`;
   h+=`<p class="sub">Source: <a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.src)}</a>. Political Terror Scale 1976–2024; contention records are this site's records (EJAtlas, WISE, US DOL, curated).</p>`;
   return `<h3>${esc(c.n)} supply chain</h3>`+h};
-const chStart=co=>{setSec('proj');PJ.chain=co;CHN.off.clear();chMemo.clear();const go=()=>{PJ.com=new Set(chMetals().map(chCi).filter(i=>i>=0));PJ.cont=true;PJ.only=true;minesOn=true;minesSync();chLoadFlows();pjChanged();chCtl()};AP&&AP.CH?go():getData('data/apple').then(a=>{AP=AP||a;go()})};
-$('pjSDrop').addEventListener('change',e=>{e.stopPropagation();const t=e.target,d=t.dataset;if(d.chco2!==undefined){PJ.chain=d.chco2||null;chMemo.clear();if(PJ.chain){chLoadFlows();PJ.com=new Set([...PJ.com,...chMetals().map(chCi).filter(i=>i>=0)])}pjChanged();chCtl();return}if(d.chm){if(t.checked)CHN.off.delete(d.chm);else CHN.off.add(d.chm)}else if(t.id&&t.id.startsWith('ch_')){CHN[t.id.slice(3)]=t.checked;}else return;chLoadFlows();chCtl();pjChanged()});
+const pjTimeline=(toEnd)=>{if(sec!=='proj')return;const want=PJ.chain?[1995,2024]:[1970,2026];if(SY&&SY[0]===want[0]&&SY[SY.length-1]===want[1]){if(toEnd)setT(SY.length-1);return}stopPlay();SY=SECY.proj=yrs(want[0],want[1]);$('per').max=tMax();setTicks();flLastY=null;flAnim={t0:performance.now(),prevY:null};setT(PJ.chain?SY.length-1:0)};
+const chStart=co=>{setSec('proj');PJ.chain=co;CHN.off.clear();chMemo.clear();const go=()=>{PJ.com=new Set(chMetals().map(chCi).filter(i=>i>=0));PJ.cont=true;PJ.only=true;minesOn=true;minesSync();chLoadFlows();pjChanged();chCtl();pjTimeline(true)};AP&&AP.CH?go():getData('data/apple').then(a=>{AP=AP||a;go()})};
+$('pjSDrop').addEventListener('change',e=>{e.stopPropagation();const t=e.target,d=t.dataset;if(d.chco2!==undefined){PJ.chain=d.chco2||null;chMemo.clear();if(PJ.chain){chLoadFlows();PJ.com=new Set([...PJ.com,...chMetals().map(chCi).filter(i=>i>=0)])}pjChanged();chCtl();pjTimeline();return}if(d.chm){if(t.checked)CHN.off.delete(d.chm);else CHN.off.add(d.chm)}else if(t.id&&t.id.startsWith('ch_')){CHN[t.id.slice(3)]=t.checked;}else return;chLoadFlows();chCtl();pjChanged()});
 $('pjSDrop').addEventListener('click',e=>{const b=e.target.closest('[data-chf]');if(!b)return;e.stopPropagation();CHN.filt=b.dataset.chf;chCtl();pjChanged()});
 
 /* ---------- Projects: an empty map built up from devices, commodities and layers ---------- */
@@ -1217,7 +1230,7 @@ const pjSet=()=>{const o=new Set(PJ.com);for(const c of pjDevCom())if(!PJ.comOff
 const evCmdOK=r=>{if(sec==='proj'&&PJ.chain&&CHN.ev){const B=chBuild();if(!B||!(B.cs.has(r.i)||B.src.has(r.i)))return false}if(sec==='proj'){if(!PJ.only)return true;const S=pjSet();return S.size>0&&r.c.some(c=>S.has(c))}return cmd<0||r.c.includes(cmd)};
 const PCOL=['#c9741c','#1565c0','#2e7d32','#8e24aa','#c62828','#00838f','#6d4c41','#ef6c00','#5e35b1','#558b2f','#ad1457','#37474f'];
 const pjColor=ci=>{const a=[...pjSet()].sort((x,y)=>x-y);return PCOL[Math.max(0,a.indexOf(ci))%PCOL.length]};
-const pjReset=()=>{PJ.chain=null;PJ.inf.clear();PJ.dev.clear();PJ.com.clear();PJ.comOff.clear();PJ.trade=PJ.cont=PJ.tele=false;PJ.cty='';PJ.dir='both';flLastY=null;flAnim={t0:performance.now(),prevY:null};
+const pjReset=()=>{PJ.chain=null;SECY.proj=yrs(1970,2026);SY=SECY.proj;$('per').max=tMax();setTicks();PJ.inf.clear();PJ.dev.clear();PJ.com.clear();PJ.comOff.clear();PJ.trade=PJ.cont=PJ.tele=false;PJ.cty='';PJ.dir='both';flLastY=null;flAnim={t0:performance.now(),prevY:null};
   if(cmd>=0){cmd=-1;KD=null;$('cmd').value='-1';$('cmdNow').textContent='All mines'}if(mode!=='world')goWorld();
   if(!AP)getData('data/apple').then(a=>{AP=AP||a;pjCtl()});if(!PTS)getData('data/pts').then(d=>{PTS=d;schedule()})};
 const projOutline=()=>{let f=null;if(cfile&&cfile.ol&&cfile.ol.length){if(!cfile.ol2)cfile.ol2=geoOf(decode(cfile.ol));f=cfile.ol2}else f=landF.find(f=>(f.id!==undefined?N2I[f.id]:N2I['name:'+f.properties.name])===selIso);if(f){ctx.beginPath();path(f);ctx.strokeStyle=css('--ink');ctx.lineWidth=1.2;ctx.stroke()}};
@@ -1294,7 +1307,7 @@ const pjApply=async st=>{if(sec!=='proj')setSec('proj');if(!AP)AP=await getData(
   PJ.dev=new Set((st.dev||[]).map(n=>AP.dev.findIndex(d=>d[0]===n)).filter(i=>i>=0));PJ.com=new Set((st.com||[]).map(n=>COM.findIndex(c=>c.n===n)).filter(i=>i>=0));PJ.comOff=new Set((st.comOff||[]).map(n=>COM.findIndex(c=>c.n===n)).filter(i=>i>=0));
   PJ.inf=new Set(st.inf||[]);PJ.chain=st.chain||null;CHN.filt=st.chf||'and';CHN.off=new Set(st.choff||[]);Object.assign(CHN,st.chl||{});chMemo.clear();if(PJ.chain)chLoadFlows();PJ.devMin=st.devMin!==false;PJ.trade=!!st.trade;PJ.cont=!!st.cont;PJ.only=st.only!==false;PJ.tele=!!st.tele;PJ.kinds=new Set(st.kinds||['ore','mid','ref']);PJ.cty=st.cty||'';PJ.dir=st.dir||'both';
   minesOn=!!st.mines;minesSync();evOff.clear();(st.evOff||[]).forEach(i=>evOff.add(i));evMode=st.evMode||'total';Object.assign(teleOn,st.teleOn||{});teleShade=st.teleShade||'mob';
-  flLastY=null;flAnim={t0:performance.now(),prevY:null};const i=SY.indexOf(st.y);pjChanged();setT(i>=0?i:0)};
+  flLastY=null;flAnim={t0:performance.now(),prevY:null};pjTimeline();const i=SY.indexOf(st.y);pjChanged();setT(i>=0?i:(PJ.chain?SY.length-1:0))};
 const pjSaveTo=k=>{const a=pjSaved();a[k]=pjState();try{localStorage.setItem(PJKEY,JSON.stringify(a))}catch(e){$('pjSaveMsg').textContent='Could not save in this browser.';return}$('pjSaveMsg').textContent=`Saved to slot ${k+1}.`;pjSaveRows();pjMenu()};
 const pjDel=k=>{const a=pjSaved();a[k]=null;try{localStorage.setItem(PJKEY,JSON.stringify(a))}catch(e){}pjSaveRows();pjMenu()};
 const pjSaveRows=()=>{const a=pjSaved();$('pjSlots').innerHTML=[0,1,2].map(k=>`<button data-pjsave="${k}">Slot ${k+1}: ${a[k]?esc(a[k].name)+' (replace)':'empty'}</button>`).join('')};
