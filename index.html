@@ -406,7 +406,7 @@ body{overflow:auto!important;overflow-x:hidden!important}
 .pjRow{display:flex;justify-content:space-between}.pjRow button:last-child{color:var(--mute)}#pjSlots{display:flex;flex-direction:column}
 .pjHead{display:flex;align-items:center;gap:8px}.pjHead b{flex:1}.pjHead button{border:1px solid var(--rule);background:var(--card);font:inherit;font-size:13px;padding:2px 8px;cursor:pointer}
 #pjExit{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;background:var(--card);border:1px solid var(--rule);border-top:2px solid var(--ore);padding:8px 16px;font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer;color:var(--ink)}
-body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.proj #mapCrumbs{display:none!important}
+body.proj #secTabs,body.proj #cmdBox{display:none!important}
 #evCtl .ctlDrop .ctlLab{margin-top:6px}
 .vcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:12px}.vcharts h3{margin:0 0 2px;font-size:14px}
 /* section controls live in a bar under the top bar */
@@ -416,6 +416,7 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
 #topbar #evCtl .pjHead{gap:6px}#topbar #evCtl .pjHead b{flex:none}
 #topbar #evCtl .ctlDd,#topbar #evCtl #evTypeBtn{border:0;border-bottom:1px solid var(--rule);white-space:nowrap;width:auto!important;display:inline-block!important;flex:none;margin:0}
 #topbar #evCtl #ctlProj{min-width:0}
+#topbar #evCtl .ctlDd[hidden],#topbar #evCtl [hidden]{display:none!important}
 #topbar #evCtl>div>select,#topbar #evCtl>div>.ctlSel{width:auto!important;max-width:230px}#topbar #evCtl>div>.ctlLab{margin:0}
 #topbar #evCtl [id$=Drop]{position:absolute!important;z-index:70;background:var(--card);box-shadow:0 6px 22px rgba(0,0,0,.16);padding:8px 12px;max-height:min(62vh,560px);overflow:auto;min-width:250px;max-width:360px;border-top:2px solid var(--ink)}
 #topbar #evCtl [id$=Drop][hidden]{display:none!important}
