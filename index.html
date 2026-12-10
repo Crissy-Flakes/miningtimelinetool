@@ -390,7 +390,20 @@ body{overflow:auto!important;overflow-x:hidden!important}
 #topbar .xhead .xt{font-size:clamp(13px,1.1vw,15px)}#topbar .xhead .xs{font-size:clamp(10px,.8vw,12px)}
 #topbar #viewToggle button{font-size:clamp(12px,1vw,14px)!important}
 @media(max-width:1100px){#topbar .xhead .xs{display:none}#tbRight #worldShow{display:none!important}}
-@media(max-width:820px){#topbar{grid-template-columns:1fr!important}#tbLeft,#tbRight{justify-self:center;flex-wrap:wrap}#topbar .brand{grid-row:1}}
+@media(max-width:820px){
+#topbar{grid-template-columns:1fr!important;row-gap:0!important;padding:4px 8px 0!important}
+#topbar .brand{grid-row:1;font-size:17px!important;padding:4px 0 2px!important;text-align:center}
+#tbLeft,#tbRight{justify-self:stretch!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;gap:6px!important;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tbLeft::-webkit-scrollbar,#tbRight::-webkit-scrollbar,#topbar #evCtl::-webkit-scrollbar{display:none}
+#tbLeft>*,#tbRight>*{flex:none}
+#tbLeft .xhead .xt,#tbRight .xhead .xt{font-size:14px!important}
+#tbLeft .xhead,#tbRight .xhead,#tbRight #projBtn{height:34px!important;padding:0 8px!important}
+#viewToggle button{font-size:13px!important;padding:4px 6px!important}
+#topbar #evCtl{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;padding:4px 8px!important;gap:4px 12px!important;scrollbar-width:none}
+#topbar #evCtl>*,#topbar #evCtl>div:not([hidden]):not([id$=Drop]){flex:none;flex-wrap:nowrap!important}
+#stage #secTabs{max-width:calc(100% - 16px);overflow-x:auto;gap:12px!important;padding:4px 10px!important;scrollbar-width:none}
+#stage #secTabs button{font-size:13px!important;white-space:nowrap}
+}
 @media(max-width:760px){#below #scopeBody,#below #rankBody,#below .tgrid{grid-template-columns:1fr!important}}
 .ctlLab{font-size:11.5px;color:var(--mute);margin-top:2px}.ctlSel{font:500 12.5px "IBM Plex Sans",sans-serif;border:0;border-bottom:1px solid var(--rule);background:none;padding:2px 0;width:100%}
 #flDirTog[hidden]{display:none}
@@ -427,6 +440,13 @@ body.dkbg #evFeed .fi small,body.dkbg #evFeed .fmore,body.dkbg #evFeed .hint,bod
 body.dkbg #evFeed .fi{border-bottom-color:rgba(255,255,255,.18)}body.dkbg #evFeed .fi:hover{background:rgba(255,255,255,.08)}
 body.dkbg #evFeed .fx a{color:#9fd0ff}
 #stage #evFeed .fi,#stage #evFeed h4{text-shadow:none}
+@media(max-width:820px){
+#topbar #evCtl [id$=Drop]{position:fixed!important;left:8px!important;right:8px!important;top:calc(var(--tbh,120px) + 2px)!important;width:auto!important;min-width:0!important;max-width:none!important;max-height:calc(100vh - var(--tbh,120px) - 12px)!important;z-index:90!important;overflow:auto!important;box-shadow:0 8px 28px rgba(0,0,0,.25)!important}
+.mobDrop{position:fixed!important;left:8px!important;right:8px!important;width:auto!important;min-width:0!important;max-width:none!important;z-index:90!important;overflow:auto!important;box-shadow:0 8px 28px rgba(0,0,0,.25)!important;background:var(--card)!important}
+}
+#secIntro,#flBody,#evBody,#vBox{max-width:100%;overflow-x:auto}
+.fltab td{white-space:normal!important;overflow-wrap:anywhere}
+@media(max-width:820px){html,body{overflow-x:hidden}#stage #evFeed{width:min(64vw,260px)!important;max-height:28vh!important;font-size:10.5px!important;bottom:96px!important}#stage #evFeed .fi{padding:3px 0}.fltab{font-size:12px}}
 </style>
 </head>
 <body>
@@ -505,7 +525,7 @@ body.dkbg #evFeed .fx a{color:#9fd0ff}
    <button class="ctlDd" id="pjSBtn" aria-expanded="false">Supply chain <span id="pjSNow">off</span> ˅</button>
    <div id="pjSDrop" class="ctlDrop" hidden><div id="chTitle" class="ctlLab"></div>
     <div class="ctlLab">Company list</div><div id="chCos"></div>
-    <div class="ctlLab">Show suppliers and ore sources in countries with</div>
+    <div class="ctlLab">Show suppliers and source countries with</div>
     <div class="evTog" style="flex-wrap:wrap"><button data-chf="and" aria-pressed="true">Terror and contention</button><button data-chf="or" aria-pressed="false">Either</button><button data-chf="all" aria-pressed="false">All</button></div>
     <div class="ctlLab">Metals on the list</div><div id="chMetals"></div>
     <div class="ctlLab">Layers</div>
@@ -770,7 +790,13 @@ function clampFlat(){for(let i=0;i<3;i++){const t=proj([lam,90])[1],b=proj([lam,
   const ll=proj.invert([W/2,H/2+sh]);if(!ll||!isFinite(ll[1]))break;phi=ll[1];proj.center([0,phi])}}
 const visible=(lon,lat)=>view!=='globe'||d3.geoDistance([lon,lat],[lam,phi])<Math.PI/2-0.02;
 const P=(lon,lat)=>proj([lon,lat]);
-const placeDrops=()=>{const bar=$('evCtl');if(!bar)return;const br=bar.getBoundingClientRect();for(const d of bar.querySelectorAll('[id$=Drop]')){if(d.hidden)continue;const b=$(d.id.replace(/Drop$/,'Btn'));if(!b)continue;const r=b.getBoundingClientRect();let l=r.left-br.left;const w=d.offsetWidth||260;if(br.left+l+w>innerWidth-8)l=Math.max(0,innerWidth-8-w-br.left);d.style.left=l+'px';d.style.top=(r.bottom-br.top+4)+'px'}};
+const MOBP=[['ribbonBtn','ribbon'],['cmdBtn','cmdDrop'],['projBtn','projDrop'],['menuBtn','menu']];
+const mobPlace=()=>{const mob=innerWidth<=820;const bar=$('evCtl'),list=MOBP.slice();if(bar)for(const d of bar.querySelectorAll('[id$=Drop]'))list.push([d.id.replace(/Drop$/,'Btn'),d.id]);
+  for(const [bi,di] of list){const d=$(di),b=$(bi);if(!d||!b)continue;
+    if(!mob||d.hidden){if(d.classList.contains('mobDrop')){d.classList.remove('mobDrop');d.style.top='';d.style.maxHeight=''}continue}
+    const r=b.getBoundingClientRect(),top=Math.max(8,Math.min(r.bottom+4,innerHeight-160));d.classList.add('mobDrop');d.style.top=top+'px';d.style.maxHeight=(innerHeight-top-10)+'px'}};
+addEventListener('resize',mobPlace);
+const placeDrops=()=>{mobPlace();if(innerWidth<=820)return;const bar=$('evCtl');if(!bar)return;const br=bar.getBoundingClientRect();for(const d of bar.querySelectorAll('[id$=Drop]')){if(d.hidden)continue;const b=$(d.id.replace(/Drop$/,'Btn'));if(!b)continue;const r=b.getBoundingClientRect();let l=r.left-br.left;const w=d.offsetWidth||260;if(br.left+l+w>innerWidth-8)l=Math.max(0,innerWidth-8-w-br.left);d.style.left=l+'px';d.style.top=(r.bottom-br.top+4)+'px'}};
 const layoutTop=()=>{const r=document.documentElement.style;const t=$('topbar');if(t)r.setProperty('--tbh',t.offsetHeight+'px')};
 const fit=()=>{layoutTop();dpr=devicePixelRatio||1;const st=$('stage');W=st.clientWidth;H=st.clientHeight;cv.width=W*dpr;cv.height=H*dpr;makeProj();schedule()};
 let raf=0;const schedule=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
@@ -2108,7 +2134,7 @@ const devToggle=on=>{devOn=on;$('appleBox').hidden=!on;tip.style.display='none';
   if(on){if(!AP){$('apMeta').textContent='Loading…';getData('data/apple').then(a=>{AP=a;$('apFam').innerHTML=`<option value="-1">All products, reports up to the timeline year</option>`+a.fam.map((f,i)=>`<option value="${i}">${esc(f)} (${a.dev.filter(d=>d[2]===i).length})</option>`).join('');$('apFam').value='-1';apRender()})}else apRender()}
   else{apMap=null;legend()}layoutTop();schedule()};
 
-{const bar=$('evCtl'),tb=$('topbar');if(bar&&tb){tb.appendChild(bar);bar.classList.remove('float');new MutationObserver(placeDrops).observe(bar,{attributes:true,subtree:true,attributeFilter:['hidden']});let lastH=0;new ResizeObserver(()=>{const h=tb.offsetHeight;if(h!==lastH){lastH=h;fit()}}).observe(tb)}}
+{const bar=$('evCtl'),tb=$('topbar');if(bar&&tb){tb.appendChild(bar);bar.classList.remove('float');new MutationObserver(placeDrops).observe(bar,{attributes:true,subtree:true,attributeFilter:['hidden']});for(const [,di] of MOBP){const d=$(di);if(d)new MutationObserver(mobPlace).observe(d,{attributes:true,attributeFilter:['hidden']})}let lastH=0;new ResizeObserver(()=>{const h=tb.offsetHeight;if(h!==lastH){lastH=h;fit()}}).observe(tb)}}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{layoutTop();schedule()});
 /* ---------- load ---------- */
 let D0={};
