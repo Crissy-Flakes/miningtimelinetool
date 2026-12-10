@@ -1091,13 +1091,13 @@ const closeDrops=()=>{if(!$('ribbon').hidden)xToggle($('ribbonBtn'),$('ribbon'),
 for(const id of ['ribbonBtn','cmdBtn','menuBtn'])$(id).addEventListener('click',()=>stopPlay());
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select')&&e.target.id!=='speed')stopPlay()},true);
 /* ---------- Political Terror Scale and UCDP: country shading, country-level events, charts ---------- */
-const V={sh:'',ged:false,gOff:new Set()};
+const V={sh:'',ged:false,gOff:new Set(),gm:'year'};
 const vAct=()=>sec==='cont'||sec==='proj'||sec==='chain';
 const VSH={A:['Political Terror Scale, Amnesty International reports',1],H:['Political Terror Scale, Human Rights Watch reports',2],S:['Political Terror Scale, US State Department reports',3],uc:['UCDP organized-violence deaths',0]};
 const GT=[['State-based conflict','#b71c1c'],['Non-state conflict','#ef6c00'],['One-sided violence (against civilians)','#4a148c']];
 const PTC=['#fff5d6','#fdd49e','#fc8d59','#d7301f','#7f0000'];
 const ptsVal=(iso,y,k)=>{const r=EV&&EV.PT&&EV.PT[iso];if(!r)return null;const o=r.find(a=>a[0]===y);return o&&o[k]!=null?o[k]:null};
-const ucVal=(iso,y)=>{const r=EV&&EV.UC&&EV.UC[iso];if(!r)return null;const o=r.find(a=>a[0]===y);return o?o[1]+o[2]+o[3]:null};
+const ucVal=(iso,y)=>{const r=EV&&EV.UC&&EV.UC[iso];if(!r)return null;if(V.gm==='total'){const a=r.filter(a=>a[0]<=y);return a.length?d3.sum(a,o=>o[1]+o[2]+o[3]):null}const o=r.find(a=>a[0]===y);return o?o[1]+o[2]+o[3]:null};
 const vShadeDraw=()=>{if(!vAct()||!V.sh||!EV||!EV.PT||mode!=='world')return;const y=curY();
   for(const f of landF){const iso=isoF(f);let c=null;
     if(V.sh==='uc'){const v=ucVal(iso,y);if(v==null)continue;c=v<=0?'#f3efe9':d3.interpolateRgb('#fde0c5','#67000d')(Math.min(1,Math.log10(1+v)/5))}
@@ -1105,7 +1105,7 @@ const vShadeDraw=()=>{if(!vAct()||!V.sh||!EV||!EV.PT||mode!=='world')return;cons
     ctx.beginPath();path(f);ctx.fillStyle=c;ctx.globalAlpha=.85;ctx.fill();ctx.globalAlpha=1}
   ctx.beginPath();path(borders);ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=.5;ctx.stroke()};
 let gedPts=[];
-const drawGed=()=>{gedPts=[];if(!vAct()||!V.ged||mode==='world'||!cfile||!cfile.ucdp)return;const U=cfile.ucdp,y=curY(),per=evMode==='year',k=Math.sqrt(zk);
+const drawGed=()=>{gedPts=[];if(!vAct()||!V.ged||mode==='world'||!cfile||!cfile.ucdp)return;const U=cfile.ucdp,y=curY(),per=V.gm==='year',k=Math.sqrt(zk);
   for(const e of U.e){if(per?e[2]!==y:e[2]>y)continue;if(V.gOff.has(e[3]-1))continue;if(!visible(e[0],e[1]))continue;const q=P(e[0],e[1]);if(!q||q[0]<-5||q[0]>W+5||q[1]<-5||q[1]>H+5)continue;
     const r=Math.min(14,1.6+Math.sqrt(e[4])*.7)*Math.min(1.6,Math.max(.8,k/3));gedPts.push([q[0],q[1],r,e]);
     ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=GT[e[3]-1][1];ctx.globalAlpha=e[2]===y?.7:.28;ctx.fill()}ctx.globalAlpha=1};
@@ -1122,14 +1122,15 @@ const vCharts=iso=>{if(!EV||!EV.PT||!iso)return '';const nm=esc(ctry[iso]?.n||is
 const vLegend=()=>{if(!vAct())return;const L=$('legendItems');let h='';
   if(V.sh&&mode!=='world')h+='<span class="evlgd">Country shading shows at the world view; this country\'s scores are in the charts below the map.</span>';
   else if(V.sh&&V.sh!=='uc')h+=`<span class="evlgd">${esc(VSH[V.sh][0])}:</span>`+PTC.map((c,i)=>`<span><i style="background:${c}"></i>${i+1}</span>`).join('');
-  if(V.sh==='uc'&&mode==='world')h+=`<span style="display:inline-flex;align-items:center;gap:6px">UCDP organized-violence deaths: 1<i style="width:110px;height:9px;border-radius:2px;background:linear-gradient(90deg,#fde0c5,#67000d)"></i>100,000+</span><span><i style="background:#f3efe9"></i>0</span>`;
-  if(V.ged)h+='<span class="evlgd">UCDP events (inside a country; size = deaths):</span>'+GT.map(([n,c])=>`<span><i style="background:${c};border-radius:50%"></i>${n}</span>`).join('');
+  if(V.sh==='uc'&&mode==='world')h+=`<span style="display:inline-flex;align-items:center;gap:6px">UCDP organized-violence deaths${V.gm==='total'?' (aggregate to this year)':' (this year)'}: 1<i style="width:110px;height:9px;border-radius:2px;background:linear-gradient(90deg,#fde0c5,#67000d)"></i>100,000+</span><span><i style="background:#f3efe9"></i>0</span>`;
+  if(V.ged)h+=`<span class="evlgd">UCDP events ${V.gm==='total'?'up to':'in'} this year (inside a country; size = deaths):</span>`+GT.map(([n,c])=>`<span><i style="background:${c};border-radius:50%"></i>${n}</span>`).join('');
   if(h)L.insertAdjacentHTML('beforeend',h)};
 const vHTML=p=>`<div class="ctlLab">Country shading (world view only; scores are country-wide)</div>${[['','None'],['A','Political Terror Scale (Amnesty)'],['H','Political Terror Scale (Human Rights Watch, 2013 on)'],['S','Political Terror Scale (US State Dept.)'],['uc','UCDP organized-violence deaths (1989 on)']].map(([v,l])=>`<label><input type="radio" name="${p}vsh" data-vsh="${v}"${V.sh===v?' checked':''}>${l}</label>`).join('')}
-  <div class="ctlLab">UCDP events</div><label><input type="checkbox" data-vged${V.ged?' checked':''}>Show events when a country is open (1989–2025)</label>${GT.map(([n,c],i)=>`<label style="padding-left:16px"><input type="checkbox" data-vgt="${i}"${V.gOff.has(i)?'':' checked'}><i style="background:${c};border-radius:50%"></i>${n}</label>`).join('')}`;
+  <div class="ctlLab">UCDP deaths and events</div><div class="evTog"><button data-vgm="year" aria-pressed="${V.gm==='year'}">That year</button><button data-vgm="total" aria-pressed="${V.gm==='total'}">Aggregate up to that year</button></div><label><input type="checkbox" data-vged${V.ged?' checked':''}>Show events when a country is open (1989–2025)</label>${GT.map(([n,c],i)=>`<label style="padding-left:16px"><input type="checkbox" data-vgt="${i}"${V.gOff.has(i)?'':' checked'}><i style="background:${c};border-radius:50%"></i>${n}</label>`).join('')}`;
 const vNow=()=>{const n=(V.sh?1:0)+(V.ged?1:0);return n?n+' on':'off'};
 const vRender=()=>{for(const [p,id,nw] of [['c','vdDrop','vdNow'],['p','pjVDrop','pjVNow']]){if($(id))$(id).innerHTML=vHTML(p);if($(nw))$(nw).textContent=vNow()}};
 const vChanged=()=>{if(!EV)evLoad();vRender();schedule();legend();renderEv();if(sec==='proj')pjRender()};
+for(const id of ['vdDrop','pjVDrop'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-vgm]');if(!b)return;e.stopPropagation();V.gm=b.dataset.vgm;vChanged()});
 for(const id of ['vdDrop','pjVDrop'])$(id).addEventListener('change',e=>{e.stopPropagation();const d=e.target.dataset;
   if(d.vsh!==undefined)V.sh=d.vsh;else if('vged' in d)V.ged=e.target.checked;else if(d.vgt!==undefined){const i=+d.vgt;if(e.target.checked)V.gOff.delete(i);else V.gOff.add(i)}else return;vChanged()});
 for(const [b,d] of [['vdBtn','vdDrop'],['pjVBtn','pjVDrop']])$(b).addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$(d).hidden;closeDrops();if(typeof pjClose==='function')pjClose();vRender();$(d).hidden=!open;$(b).setAttribute('aria-expanded',String(open))});
