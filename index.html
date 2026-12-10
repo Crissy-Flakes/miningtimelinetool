@@ -477,6 +477,7 @@ body.dkbg #evFeed .fx a{color:#9fd0ff}
 }
 #projDrop .pjBgRow{display:flex;flex-wrap:wrap;gap:4px}#projDrop .pjBgRow button{border:1px solid var(--rule);border-radius:14px;padding:3px 10px;font-size:12.5px}#projDrop .pjBgRow button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
 @media(min-width:821px){#topbar{padding-left:clamp(14px,4vw,72px)!important;padding-right:clamp(14px,4vw,72px)!important}#topbar #cmdDrop{left:auto!important;right:0!important;max-width:calc(100vw - 24px)}#topbar #evCtl{margin-left:calc(-1*clamp(14px,4vw,72px))!important;margin-right:calc(-1*clamp(14px,4vw,72px))!important;padding-left:clamp(14px,4vw,72px)!important;padding-right:clamp(14px,4vw,72px)!important}}
+body.pageon #topbar,body.pageon #stage>.float,body.pageon #evFeed,body.pageon #tip{display:none!important}
 </style>
 </head>
 <body>
@@ -1800,7 +1801,7 @@ $('ribbonBtn').onclick=()=>xToggle($('ribbonBtn'),$('ribbon'));
 $('menuBtn').onclick=e=>{e.stopPropagation();const m=$('menu'),open=m.hidden;m.hidden=!open;$('menuBtn').setAttribute('aria-expanded',String(open))};
 document.addEventListener('click',e=>{if(!$('menu').hidden&&!e.target.closest('#menu')&&e.target!==$('menuBtn')){$('menu').hidden=true;$('menuBtn').setAttribute('aria-expanded','false')}});
 const PAGES=['about','differences','datasets','table','methods'];
-const route=()=>{const h=location.hash.slice(1),on=PAGES.includes(h);$('page').classList.toggle('on',on);document.body.classList.toggle('tablepage',h==='table');
+const route=()=>{const h=location.hash.slice(1),on=PAGES.includes(h);$('page').classList.toggle('on',on);document.body.classList.toggle('pageon',on);if(on&&typeof closeOthers==='function')closeOthers('');document.body.classList.toggle('tablepage',h==='table');
   for(const s of document.querySelectorAll('#page section'))s.classList.toggle('on',s.dataset.p===h);
   $('menu').hidden=true;$('menuBtn').setAttribute('aria-expanded','false');if(on){$('page').scrollTop=0;$('pageClose').focus()}};
 addEventListener('hashchange',route);
