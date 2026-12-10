@@ -312,6 +312,7 @@ body{overflow:auto!important;overflow-x:hidden!important}
 #below .xbody{max-height:none!important;overflow:visible!important}
 #below .xbody[hidden]{display:none!important}
 #below #scopeBox{grid-column:span 2}
+#below #vBox{grid-column:1/-1}#vBox .secT{margin:0 0 4px;font:600 17px 'Source Serif 4',Georgia,serif}
 #below .card,#below .float{background:var(--card);border-top:2px solid var(--ink);box-shadow:var(--shadow);padding:0}
 #secBox{padding:10px 14px!important;grid-column:1/-1}
 #secBox[hidden]{display:none!important}
@@ -411,7 +412,7 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
 /* section controls live in a bar under the top bar */
 #topbar #evCtl{position:relative!important;inset:auto!important;grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:6px 14px;margin:0;max-width:none;width:auto;border-top:1px solid var(--rule)!important;background:var(--card)!important;box-shadow:none!important;border-radius:0}
 #topbar #evCtl[hidden]{display:none}
-#topbar #evCtl>div:not([hidden]){display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:6px 16px;min-width:0}
+#topbar #evCtl>div:not([hidden]):not([id$=Drop]){display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:center;gap:6px 16px;min-width:0}
 #topbar #evCtl .pjHead{gap:6px}#topbar #evCtl .pjHead b{flex:none}
 #topbar #evCtl .ctlDd,#topbar #evCtl #evTypeBtn{border:0;border-bottom:1px solid var(--rule);white-space:nowrap;width:auto!important;display:inline-block!important;flex:none;margin:0}
 #topbar #evCtl #ctlProj{min-width:0}
@@ -473,12 +474,12 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
 <div id="stage"><canvas id="bgmap" aria-hidden="true"></canvas><canvas id="map" aria-label="Interactive globe or map of mining land"></canvas>
  <div class="float" id="evCtl">
   <button id="minesBtn" class="ctlBtn" aria-pressed="true">Mining layer</button>
+  <button class="ctlDd" id="vdBtn" aria-expanded="false" aria-controls="vdDrop">Terror and violence <span id="vdNow">off</span> ˅</button>
+  <div id="vdDrop" class="ctlDrop" hidden></div>
   <div id="ctlCont" hidden>
   <div class="evTog" role="group" aria-label="Events shown"><button data-evm="total" aria-pressed="true">Total over time</button><button data-evm="year" aria-pressed="false">Per year</button></div>
   <button id="evTypeBtn" aria-expanded="false" aria-controls="evTypeDrop">Event types <span id="evTypeNow">all</span> ˅</button>
   <div id="evTypeDrop" hidden><div class="evAll"><button data-evall="1">Select all</button><button data-evall="0">Deselect all</button></div><div id="evTypeList"></div></div>
-  <button class="ctlDd" id="vdBtn" aria-expanded="false" aria-controls="vdDrop">Terror and violence <span id="vdNow">off</span> ˅</button>
-  <div id="vdDrop" class="ctlDrop" hidden></div>
   </div>
   <div id="ctlTrade" hidden><button class="ctlDd" id="flPBtn" aria-expanded="false" aria-controls="flPDrop">Products <span id="flPNow">all</span> ˅</button>
    <div id="flPDrop" class="ctlDrop" hidden><div class="evAll"><button data-flall="1">Select all</button><button data-flall="0">Deselect all</button></div><div id="flPList"></div></div>
@@ -555,6 +556,7 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
    <div id="flBox" hidden><h3>Trade flows</h3><div id="flBody"></div></div>
    <div id="evBox" hidden><h3>Conflicts and human rights</h3><div id="evBody"></div></div>
  </section>
+ <section class="float" id="vBox" hidden></section>
  <div class="float" id="legend"><button id="keyBtn" aria-expanded="false" aria-controls="keyBody">Key <span aria-hidden="true">˅</span></button><div id="keyBody"><div class="l" id="legendItems"></div><div id="status">Loading data…</div><div id="bgCredit" hidden></div></div></div>
  <section class="float xbox" id="scopeBox" aria-label="Scope">
   <button class="xhead" id="scopeBtn" aria-expanded="false" aria-controls="scopeBody"><span class="xt" id="scopeNow">World</span><span class="car" aria-hidden="true">˅</span></button>
@@ -1028,7 +1030,7 @@ let lastPt=null;
 let uiHold=false,uiPend=false;
 document.addEventListener('pointerdown',e=>{if(e.target!==cv&&e.target.closest&&e.target.closest('#below,#page,#topbar,#evCtl,#evFeed'))uiHold=true},true);
 addEventListener('pointerup',()=>{if(uiHold){uiHold=false;if(uiPend){uiPend=false;setTimeout(refresh,0)}}},true);
-const refresh=()=>{schedule();if(uiHold){uiPend=true;return}drawChart();if(devOn&&AP)apRender();if(teleAct()&&TL)teleRender();if(sec==='proj')pjRender();if(sec==='chain')chRender();legend();renderTable();renderRanks();
+const refresh=()=>{schedule();if(uiHold){uiPend=true;return}drawChart();if(devOn&&AP)apRender();if(teleAct()&&TL)teleRender();if(sec==='proj')pjRender();if(sec==='chain')chRender();vBoxRender();legend();renderTable();renderRanks();
   if(lastPt&&!drag&&tip.style.display==='block')requestAnimationFrame(()=>requestAnimationFrame(()=>{if(lastPt&&!drag)hoverAt(lastPt)}))};
 const setLayer=l=>{layer=l;for(const b of document.querySelectorAll('[data-l]'))b.setAttribute('aria-pressed',b.dataset.l===l);hover=null;refresh()};
 for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>setLayer(b.dataset.l);
@@ -1092,7 +1094,7 @@ for(const id of ['ribbonBtn','cmdBtn','menuBtn'])$(id).addEventListener('click',
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select')&&e.target.id!=='speed')stopPlay()},true);
 /* ---------- Political Terror Scale and UCDP: country shading, country-level events, charts ---------- */
 const V={sh:'',ged:false,gOff:new Set(),gm:'year'};
-const vAct=()=>sec==='cont'||sec==='proj'||sec==='chain';
+const vAct=()=>true;
 const VSH={A:['Political Terror Scale, Amnesty International reports',1],H:['Political Terror Scale, Human Rights Watch reports',2],S:['Political Terror Scale, US State Department reports',3],uc:['UCDP organized-violence deaths',0]};
 const GT=[['State-based conflict','#b71c1c'],['Non-state conflict','#ef6c00'],['One-sided violence (against civilians)','#4a148c']];
 const PTC=['#fff5d6','#fdd49e','#fc8d59','#d7301f','#7f0000'];
@@ -1127,9 +1129,10 @@ const vLegend=()=>{if(!vAct())return;const L=$('legendItems');let h='';
   if(h)L.insertAdjacentHTML('beforeend',h)};
 const vHTML=p=>`<div class="ctlLab">Country shading (world view only; scores are country-wide)</div>${[['','None'],['A','Political Terror Scale (Amnesty)'],['H','Political Terror Scale (Human Rights Watch, 2013 on)'],['S','Political Terror Scale (US State Dept.)'],['uc','UCDP organized-violence deaths (1989 on)']].map(([v,l])=>`<label><input type="radio" name="${p}vsh" data-vsh="${v}"${V.sh===v?' checked':''}>${l}</label>`).join('')}
   <div class="ctlLab">UCDP deaths and events</div><div class="evTog"><button data-vgm="year" aria-pressed="${V.gm==='year'}">That year</button><button data-vgm="total" aria-pressed="${V.gm==='total'}">Aggregate up to that year</button></div><label><input type="checkbox" data-vged${V.ged?' checked':''}>Show events when a country is open (1989–2025)</label>${GT.map(([n,c],i)=>`<label style="padding-left:16px"><input type="checkbox" data-vgt="${i}"${V.gOff.has(i)?'':' checked'}><i style="background:${c};border-radius:50%"></i>${n}</label>`).join('')}`;
+const vBoxRender=()=>{const b=$('vBox');if(!b)return;if(mode==='world'||!selIso){b.hidden=true;return}if(!EV){b.hidden=false;b.innerHTML='<p class="hint">Loading scores…</p>';evLoad();return}const h=vCharts(selIso);b.hidden=!h;b.innerHTML=h?`<h2 class="secT">Terror and violence: ${esc(ctry[selIso]?.n||selIso)}</h2>`+h:''};
 const vNow=()=>{const n=(V.sh?1:0)+(V.ged?1:0);return n?n+' on':'off'};
 const vRender=()=>{for(const [p,id,nw] of [['c','vdDrop','vdNow'],['p','pjVDrop','pjVNow']]){if($(id))$(id).innerHTML=vHTML(p);if($(nw))$(nw).textContent=vNow()}};
-const vChanged=()=>{if(!EV)evLoad();vRender();schedule();legend();renderEv();if(sec==='proj')pjRender()};
+const vChanged=()=>{if(!EV)evLoad();vRender();schedule();legend();vBoxRender();renderEv();if(sec==='proj')pjRender()};
 for(const id of ['vdDrop','pjVDrop'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-vgm]');if(!b)return;e.stopPropagation();V.gm=b.dataset.vgm;vChanged()});
 for(const id of ['vdDrop','pjVDrop'])$(id).addEventListener('change',e=>{e.stopPropagation();const d=e.target.dataset;
   if(d.vsh!==undefined)V.sh=d.vsh;else if('vged' in d)V.ged=e.target.checked;else if(d.vgt!==undefined){const i=+d.vgt;if(e.target.checked)V.gOff.delete(i);else V.gOff.add(i)}else return;vChanged()});
@@ -1268,7 +1271,6 @@ const pjRender=()=>{if(sec!=='proj')return;const S=[...pjSet()].sort((a,b)=>a-b)
   const on=[minesOn&&'mines',PJ.trade&&'trade routes',PJ.cont&&'conflicts and human rights',PJ.tele&&'telecommunication'].filter(Boolean);h+=`<br><b>Layers on:</b> ${on.length?on.join(', '):'none'}</p>`;
   if(PJ.trade&&S.length){const fl=pjFlows(ty).sort((a,b)=>b.q-a.q).slice(0,15);
     h+=`<h3>Largest trade routes in the project, ${ty}${ty!==y?' (nearest year with trade data)':''}</h3><table class="fltab"><thead><tr><th>Commodity</th><th>Product</th><th>From → to</th><th>Tonnes</th><th>% of world</th></tr></thead><tbody>${fl.map(f=>`<tr><td><span style="color:${pjColor(f.c)}">●</span> ${esc(COM[f.c].n)}</td><td><span style="color:${FLC[f.k]}">■</span> ${esc(f.g)}</td><td>${esc(flName(f.a))} → ${esc(flName(f.b))}</td><td>${sig(f.q)}</td><td>${(100*f.sh).toFixed(1)}</td></tr>`).join('')||'<tr><td colspan="5">No routes with these settings</td></tr>'}</tbody></table>`}
-  if(mode!=='world'&&selIso)h+=vCharts(selIso);
   if(PJ.chain)h+=chHTML();
   $('secIntro').innerHTML=h};
 
@@ -1307,7 +1309,7 @@ for(const id of ['pjExit','pjExit2'])$(id).addEventListener('click',()=>setSec('
 
 const setSec=s2=>{sec=s2;stopPlay();closeDrops();for(const b of document.querySelectorAll('[data-sec]'))b.setAttribute('aria-selected',b.dataset.sec===s2);
   SY=SECY[s2]||null;$('per').max=tMax();setTicks();
-  const P2=s2==='proj',C2=s2==='chain';if(P2)pjReset();if(C2){if(cmd>=0){cmd=-1;KD=null;$('cmd').value='-1';$('cmdNow').textContent='All mines'}if(mode!=='world')goWorld();if(!PTS)getData('data/pts').then(d=>{PTS=d;schedule()});evLoad();(AP?Promise.resolve(AP):getData('data/apple')).then(a=>{AP=AP||a;chLoadFlows();chCtl();chRender();schedule()})}$('projBtn').setAttribute('aria-pressed',String(P2||C2));document.body.classList.toggle('proj',P2||C2);$('pjExit').hidden=!(P2||C2);if(!$('pjSaveDrop').hidden)$('pjSaveDrop').hidden=true;tradeOpts();
+  const P2=s2==='proj',C2=s2==='chain';if(P2)pjReset();if(C2){if(cmd>=0){cmd=-1;KD=null;$('cmd').value='-1';$('cmdNow').textContent='All mines'}if(mode!=='world')goWorld();if(!PTS)getData('data/pts').then(d=>{PTS=d;schedule()});evLoad();(AP?Promise.resolve(AP):getData('data/apple')).then(a=>{AP=AP||a;chLoadFlows();chCtl();chRender();schedule()})}$('projBtn').setAttribute('aria-pressed',String(P2||C2));document.body.classList.toggle('proj',P2||C2);$('vdBtn').hidden=P2||C2;if(P2||C2)$('vdDrop').hidden=true;$('pjExit').hidden=!(P2||C2);if(!$('pjSaveDrop').hidden)$('pjSaveDrop').hidden=true;tradeOpts();
   evOn=s2==='cont'||(C2&&CHN.ev);flOn=s2==='trade';evSel=null;minesOn=!(s2==='tele'||P2||C2);minesSync();$('ctlCont').hidden=s2!=='cont';$('ctlTrade').hidden=s2!=='trade';$('ctlTele').hidden=s2!=='tele';$('ctlProj').hidden=!P2;if(s2!=='cont')$('evFeed').hidden=true;
   $('secBox').hidden=s2==='mine';$('secTitle').textContent=SECT[s2][0];$('secIntro').textContent=SECT[s2][1];
   $('teleBox').hidden=s2!=='tele';if(P2){pjCtl();pjRender()}if(C2){chCtl();chRender();renderFeed()}
@@ -1582,7 +1584,7 @@ const crumbs=()=>{let h;cmdOptions();$('scopeNow').textContent=selPoly?polyName(
 const crumbClick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.go==='world')goWorld();else if(b.dataset.go==='region'&&selReg){selPoly=null;after(true);zoomToBox(curBounds()||selReg.bb)}else if(mode==='country'&&selPoly){selPoly=null;after(true);zoomToBox(curBounds())}else selectCountry(selIso,true)};
 $('crumbs').addEventListener('click',crumbClick);$('mapCrumbs').addEventListener('click',crumbClick);
 const wsPill=()=>{const on=(mode==='world'||mode==='large')&&cmd>=0;$('worldShow').hidden=!on;if(on)$('wsAgg').textContent=mode==='large'?'Per state':'Per country'};
-const after=(keepPoly)=>{wsPill();spinNote();if(!keepPoly){selPoly=null;kShow=10}if(mode!=='world')xToggle($('scopeBtn'),$('scopeBody'),true);$('scopeBody').scrollTop=0;$('rankBody').scrollTop=0;hover=null;hoverReg=null;tip.style.display='none';crumbs();markRow();drawChart();legend();renderRanks();schedule()};
+const after=(keepPoly)=>{wsPill();vBoxRender();spinNote();if(!keepPoly){selPoly=null;kShow=10}if(mode!=='world')xToggle($('scopeBtn'),$('scopeBody'),true);$('scopeBody').scrollTop=0;$('rankBody').scrollTop=0;hover=null;hoverReg=null;tip.style.display='none';crumbs();markRow();drawChart();legend();renderRanks();schedule()};
 const goWorld=()=>{reqId++;kShow=10;mode='world';selIso=null;cfile=null;selReg=null;poly=null;cpoly=null;rShow=10;busy(false);after();animateTo(lam,view==='globe'?Math.max(-40,Math.min(40,phi)):0,view==='globe'?.78:1)};
 const prepRegions=f=>{for(const g of f.regions)if(!g.geo2){const gg=decode(g.geo);g.gg=gg;g.bb=llbox(gg);g.geo2=geoOf(gg);
   let best=null,ba=-1;for(const c of g.geo2.coordinates){const a=d3.geoArea({type:'Polygon',coordinates:c});if(a>ba){ba=a;best=c}}
@@ -1753,7 +1755,7 @@ const evMain=r=>{const t=r.t.filter(i=>!evOff.has(i));const nP=t.filter(i=>EV.T[
 const evPass=r=>{if(!r.t.some(i=>!evOff.has(i)))return false;if(!evCmdOK(r))return false;if(evMode==='year')return r.y===curY();if(r.y==null)return true;return r.y<=evCut()};
 const evInScope=r=>{if(mode==='world'||!selIso)return true;if(r.i!==selIso)return false;
   if(mode==='region'&&selReg){if(r.am)return r.am===selReg.n;if(r.ll&&selReg.gg)return inPoly(selReg.gg,r.ll[0],r.ll[1]);return false}return true};
-const evLoad=async()=>{if(EV||evLoading){renderEvCtl();renderFeed();return}evLoading=true;try{EV=await getData('data/ev');EV.R.forEach((r,i)=>r.id=i)}catch(e){$('status').textContent='Could not load the conflicts layer.'}evLoading=false;renderEvCtl();renderFeed();schedule();drawChart();legend();if(sec==='proj'){pjCtl();pjRender()}};
+const evLoad=async()=>{if(EV||evLoading){renderEvCtl();renderFeed();return}evLoading=true;try{EV=await getData('data/ev');EV.R.forEach((r,i)=>r.id=i)}catch(e){$('status').textContent='Could not load the conflicts layer.'}evLoading=false;renderEvCtl();renderFeed();schedule();drawChart();legend();vBoxRender();if(sec==='proj'){pjCtl();pjRender()}};
 const drawEv=()=>{evPts=[];if(!evOn||!EV)return;const col=EVC(),card='#fff';
   // regions: records known to a state or province only
   if(mode!=='world'&&cfile&&selIso){const cnt={};for(const r of EV.R)if(r.i===selIso&&!r.ll&&r.am&&evPass(r))cnt[r.am]=(cnt[r.am]||0)+1;
@@ -1814,7 +1816,6 @@ const renderEv=()=>{const box=$('evBox');if(!box)return;if(!evOn){box.hidden=tru
    <div class="evstrip">${evStrip(sc)}</div>${gw}
    ${evSel?evDetail(evSel):''}
    <div class="evlist">${list.slice(0,evMore).map(evRow).join('')}${list.length>evMore?`<button class="evmore" data-evmore>Show ${Math.min(50,list.length-evMore)} more of ${list.length-evMore}</button>`:''}</div>
-   ${mode!=='world'&&selIso?vCharts(selIso):''}
    <div data-ik="ev">${infoHTML('ev',EV.ejd?`EJAtlas start dates were loaded for ${EV.ejd[0]} of ${EV.ejd[1]} mining cases; the rest appear only at the last map step.`:'')}</div>`;
   infRestore($('evBody'))};
 $('evBody').addEventListener('click',e=>{const c=e.target.closest('[data-evt]');if(c){const i=+c.dataset.evt;if(evOff.has(i))evOff.delete(i);else evOff.add(i);evChanged();return}
