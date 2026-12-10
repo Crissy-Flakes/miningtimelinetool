@@ -1248,11 +1248,11 @@ const chDraw=()=>{chMk=[];const c=chCo(),B=chBuild();if(!c||!B)return;flCent.HQ=
     for(let i=0;i<PTS.id.length;i++){if(PTS.p[i]!==per||!B.src.has(PTS.iso[i]))continue;const cm=PTS.cm[i].find(x=>cis.has(x));if(cm===undefined)continue;
       if(!B.ore.some(o=>o.a===PTS.iso[i]&&o.c===cm))continue;const lo=PTS.lon[i],la=PTS.lat[i];if(!visible(lo,la))continue;const q=P(lo,la);if(!q)continue;
       ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle='#8d6e63';ctx.globalAlpha=.8;ctx.fill()}ctx.globalAlpha=1}
-  if(CHN.ore){const u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3),key=o=>o.c+'|'+o.a+'|'+o.b,prev=flAnim.prevY!=null?(chBuild(flAnim.prevY)||{ore:[]}).ore:[],pm=new Map(prev.map(o=>[key(o),o])),cm=new Set(B.ore.map(key));
+  if(CHN.ore){const u=flU(),e=1-Math.pow(1-u,3),key=o=>o.c+'|'+o.a+'|'+o.b,prev=flAnim.prevY!=null?(chBuild(flAnim.prevY)||{ore:[]}).ore:[],pm=new Map(prev.map(o=>[key(o),o])),cm=new Set(B.ore.map(key));
     if(u<1)for(const o of prev)if(!cm.has(key(o)))flArrow(o,1,flW(o.sh),1-e,null);
     for(const o of B.ore.slice().sort((a,b)=>b.q-a.q)){const p0=pm.get(key(o));if(p0)flArrow(o,1,flW(p0.sh)+(flW(o.sh)-flW(p0.sh))*e,1,null);else flArrow(o,e,flW(o.sh),1,null)}if(u<1)schedule()}
   if(CHN.hq){const grp=BB=>{const by=new Map();for(const g of BB.sm){if(!by.has(g.iso))by.set(g.iso,[]);by.get(g.iso).push(g)}return by},hw=gs=>Math.min(14,1.4+1.3*Math.sqrt(d3.sum(gs,g=>g.list.length)));
-    const u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3),cur=grp(B),PB=flAnim.prevY!=null?chBuild(flAnim.prevY):null,prev=PB?grp(PB):new Map();
+    const u=flU(),e=1-Math.pow(1-u,3),cur=grp(B),PB=flAnim.prevY!=null?chBuild(flAnim.prevY):null,prev=PB?grp(PB):new Map();
     if(u<1)for(const [iso,gs] of prev)if(!cur.has(iso))flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},1,hw(gs),1-e,null);
     for(const [iso,gs] of cur){const p0=prev.get(iso),w=hw(gs);if(p0)flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},1,hw(p0)+(w-hw(p0))*e,1,null);else flArrow({a:iso,b:'HQ',k:'mid',hq:gs,sh:0},PB?e:1,w,1,null)}
     if(u<1)schedule()}
@@ -1316,7 +1316,7 @@ const pjLoadFlows=()=>{if(!PJ.trade)return;supLoad().then(()=>{for(const c of pj
 const pjFlows=y=>{const out=[];if(!PJ.trade)return out;for(const c of pjSet()){const F=PJF[c];if(!F)continue;for(const a of (F.y[String(y)]||[])){const k=FLK(F.g[a[0]]);if(!PJ.kinds.has(k))continue;const tot=a[1]||1;
   for(const f of a.slice(2)){if(PJ.cty&&!((PJ.dir!=='imp'&&f[0]===PJ.cty)||(PJ.dir!=='exp'&&f[1]===PJ.cty)))continue;out.push({a:f[0],b:f[1],q:f[2],v:f[3],y,gl:F.g[a[0]][0],k,g:F.g[a[0]][0],c,sh:Math.min(1,f[2]/tot),key:c+'|'+a[0]+'|'+f[0]+'|'+f[1]})}}}return out};
 const projDrawFl=()=>{if(!PJ.trade)return;const y=Math.max(1995,Math.min(2024,curY())),S=!PJ.cty&&mode!=='world'&&selIso?selIso:null,sc=a=>S?a.filter(f=>f.a===S||f.b===S):a;
-  const cur=sc(pjFlows(y)),u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3);
+  const cur=sc(pjFlows(y)),u=flU(),e=1-Math.pow(1-u,3);
   const prev=flAnim.prevY!=null?sc(pjFlows(flAnim.prevY)):[],pm=new Map(prev.map(f=>[f.key,f])),cm=new Set(cur.map(f=>f.key));
   if(u<1)for(const f of prev)if(!cm.has(f.key))flArrow(f,1,flW(f.sh),1-e,null);
   for(const f of cur.sort((a,b)=>b.sh-a.sh)){const o=pm.get(f.key);if(o)flArrow(f,1,flW(o.sh)+(flW(f.sh)-flW(o.sh))*e,1,null);else flArrow(f,e,flW(f.sh),1,null)}
@@ -1931,6 +1931,8 @@ const flRows=y=>{if(!flF||!flF.F)return null;const a=(flF.F.y[String(y)]||[]).fi
 const FLK=g=>/^Ores/.test(g[0])?'ore':/^Oxides/.test(g[0])?'mid':'ref';
 const FLC={ore:'#c62828',ref:'#1565c0',mid:'#7b3fa0'},FLN={ore:'Ores and concentrates',ref:'Refined or processed metal',mid:'Intermediate chemicals'};
 const flOffG=new Set();let flCty='',flMapDir='both';let flAnim={t0:0,prevY:null},flLastY=null,flPrevSnap=null;
+/* route growth runs even when the system asks for reduced motion: it carries the data (which routes are new) */
+const FLDUR=1100,flU=()=>Math.min(1,(performance.now()-flAnim.t0)/FLDUR);
 const flAnimStart=()=>{const y=sec==='proj'?Math.max(1995,Math.min(2024,curY())):flYear();if(y===flLastY)return;flAnim={t0:performance.now(),prevY:flLastY};flLastY=y};
 // flows of one year with each flow's share of world trade in its product group
 var flHit=[];
@@ -1957,7 +1959,7 @@ const flArrow=(fl,u,w,alpha,sel)=>{const pa=flPt(fl.a),pb=flPt(fl.b);if(!pa||!pb
 // a route that already existed the year before stays drawn and changes width with its share; a new route grows out to its destination; a route that ends fades
 const drawFl=()=>{if(!flOn||cmd<0||!flF||!flF.F)return;const y=flYear();if(flLastY===null)flLastY=y;
   const sel=flCty?null:(mode!=='world'&&selIso?selIso:null),sc=a=>sel?a.filter(f=>f.a===sel||f.b===sel):a;
-  const cur=sc(flAll(y)),u=reduce?1:Math.min(1,(performance.now()-flAnim.t0)/900),e=1-Math.pow(1-u,3);
+  const cur=sc(flAll(y)),u=flU(),e=1-Math.pow(1-u,3);
   const prev=flAnim.prevY!=null?sc(flAll(flAnim.prevY)):[],pm=new Map(prev.map(f=>[f.key,f])),cm=new Set(cur.map(f=>f.key));
   if(u<1)for(const f of prev)if(!cm.has(f.key))flArrow(f,1,flW(f.sh),1-e,sel);
   for(const f of cur.sort((a,b)=>b.sh-a.sh)){const o=pm.get(f.key);if(o)flArrow(f,1,flW(o.sh)+(flW(f.sh)-flW(o.sh))*e,1,sel);else flArrow(f,flAnim.prevY==null&&u>=1?1:e,flW(f.sh),1,sel)}
