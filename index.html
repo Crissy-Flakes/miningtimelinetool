@@ -1588,7 +1588,8 @@ let anim=null;
 const animateTo=(l2,p2,k2,ms=750)=>{if(anim)cancelAnimationFrame(anim);const l1=lam,p1=phi,k1=zk;let dl=((l2-l1+540)%360)-180;const t0=performance.now();
   const step=t=>{const u=reduce?1:Math.min(1,(t-t0)/ms),e=d3.easeCubicInOut(u);lam=l1+dl*e;phi=p1+(p2-p1)*e;zk=Math.exp(Math.log(k1)+(Math.log(k2)-Math.log(k1))*e);updateProj();draw();if(u<1)anim=requestAnimationFrame(step);else anim=null};anim=requestAnimationFrame(step)};
 const setView=v=>{view=v;setTimeout(spinNote,0);for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===v);makeProj();
-  const b=curBounds();if(b)zoomToBox(b,0);else{zk=view==='globe'?.78:1;updateProj()}schedule()};
+  const b=curBounds();if(b)zoomToBox(b,0);else{if(view!=='globe'){lam=FLAT0[0];phi=FLAT0[1]}zk=view==='globe'?.78:1;updateProj()}schedule()};
+const FLAT0=[0,0];
 for(const b of document.querySelectorAll('[data-v]'))b.onclick=()=>setView(b.dataset.v);
 const clampPhi=()=>{phi=Math.max(view==='globe'?-89:-80,Math.min(view==='globe'?89:80,phi))};
 let drag=null;
@@ -1696,7 +1697,7 @@ const crumbClick=e=>{const b=e.target.closest('button');if(!b)return;if(b.datase
 $('crumbs').addEventListener('click',crumbClick);$('mapCrumbs').addEventListener('click',crumbClick);
 const wsPill=()=>{const on=(mode==='world'||mode==='large')&&cmd>=0;$('worldShow').hidden=!on;if(on)$('wsAgg').textContent=mode==='large'?'Per state':'Per country'};
 const after=(keepPoly)=>{wsPill();vBoxRender();spinNote();if(!keepPoly){selPoly=null;kShow=10}if(mode!=='world')xToggle($('scopeBtn'),$('scopeBody'),true);$('scopeBody').scrollTop=0;$('rankBody').scrollTop=0;hover=null;hoverReg=null;tip.style.display='none';crumbs();markRow();drawChart();legend();renderRanks();schedule()};
-const goWorld=()=>{reqId++;kShow=10;mode='world';selIso=null;cfile=null;selReg=null;poly=null;cpoly=null;rShow=10;busy(false);after();animateTo(lam,view==='globe'?Math.max(-40,Math.min(40,phi)):0,view==='globe'?.78:1)};
+const goWorld=()=>{reqId++;kShow=10;mode='world';selIso=null;cfile=null;selReg=null;poly=null;cpoly=null;rShow=10;busy(false);after();animateTo(view==='globe'?lam:FLAT0[0],view==='globe'?Math.max(-40,Math.min(40,phi)):FLAT0[1],view==='globe'?.78:1)};
 const prepRegions=f=>{for(const g of f.regions)if(!g.geo2){const gg=decode(g.geo);g.gg=gg;g.bb=llbox(gg);g.geo2=geoOf(gg);
   let best=null,ba=-1;for(const c of g.geo2.coordinates){const a=d3.geoArea({type:'Polygon',coordinates:c});if(a>ba){ba=a;best=c}}
   if(best){const c=d3.geoCentroid({type:'Polygon',coordinates:best});g.lab=isFinite(c[0])?c:null}}};
