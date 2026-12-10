@@ -405,6 +405,8 @@ body{overflow:auto!important;overflow-x:hidden!important}
 .pjHead{display:flex;align-items:center;gap:8px}.pjHead b{flex:1}.pjHead button{border:1px solid var(--rule);background:var(--card);font:inherit;font-size:13px;padding:2px 8px;cursor:pointer}
 #pjExit{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;background:var(--card);border:1px solid var(--rule);border-top:2px solid var(--ore);padding:8px 16px;font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer;color:var(--ink)}
 body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.proj #mapCrumbs{display:none!important}
+#evCtl .ctlDrop .ctlLab{margin-top:6px}
+.vcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:14px;margin-top:12px}.vcharts h3{margin:0 0 2px;font-size:14px}
 </style>
 </head>
 <body>
@@ -464,6 +466,8 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
   <div class="evTog" role="group" aria-label="Events shown"><button data-evm="total" aria-pressed="true">Total over time</button><button data-evm="year" aria-pressed="false">Per year</button></div>
   <button id="evTypeBtn" aria-expanded="false" aria-controls="evTypeDrop">Event types <span id="evTypeNow">all</span> ˅</button>
   <div id="evTypeDrop" hidden><div class="evAll"><button data-evall="1">Select all</button><button data-evall="0">Deselect all</button></div><div id="evTypeList"></div></div>
+  <button class="ctlDd" id="vdBtn" aria-expanded="false" aria-controls="vdDrop">Terror and violence <span id="vdNow">off</span> ˅</button>
+  <div id="vdDrop" class="ctlDrop" hidden></div>
   </div>
   <div id="ctlTrade" hidden><button class="ctlDd" id="flPBtn" aria-expanded="false" aria-controls="flPDrop">Products <span id="flPNow">all</span> ˅</button>
    <div id="flPDrop" class="ctlDrop" hidden><div class="evAll"><button data-flall="1">Select all</button><button data-flall="0">Deselect all</button></div><div id="flPList"></div></div>
@@ -484,6 +488,8 @@ body.proj #secTabs,body.proj #cmdBox,body.proj #worldShow,body.proj #tl,body.pro
    <div id="pjTDrop" class="ctlDrop" hidden><label><input type="checkbox" id="pjTOn">Show trade routes for the commodities</label><div id="pjTKinds"></div><label class="ctlLab" for="pjCty">Country</label><select id="pjCty" class="ctlSel"><option value="">All countries</option></select><div class="evTog" id="pjDir"><button data-pdir="exp" aria-pressed="false">Exports</button><button data-pdir="imp" aria-pressed="false">Imports</button><button data-pdir="both" aria-pressed="true">Both</button></div></div>
    <button class="ctlDd" id="pjEBtn" aria-expanded="false">Contention <span id="pjENow">off</span> ˅</button>
    <div id="pjEDrop" class="ctlDrop" hidden><label><input type="checkbox" id="pjEOn">Show conflicts and human-rights records</label><label><input type="checkbox" id="pjEOnly" checked>Only records naming the commodities</label><div class="evTog"><button data-pjm="total" aria-pressed="true">Total over time</button><button data-pjm="year" aria-pressed="false">Per year</button></div><div class="evAll"><button data-pje="1">Select all types</button><button data-pje="0">Deselect all</button></div><div id="pjEList"></div></div>
+   <button class="ctlDd" id="pjVBtn" aria-expanded="false" aria-controls="pjVDrop">Terror and violence <span id="pjVNow">off</span> ˅</button>
+   <div id="pjVDrop" class="ctlDrop" hidden></div>
    <button class="ctlDd" id="pjLBtn" aria-expanded="false">Telecommunication <span id="pjLNow">off</span> ˅</button>
    <div id="pjLDrop" class="ctlDrop" hidden><label><input type="checkbox" id="pjLOn">Show telecommunication</label><div id="pjLList"></div></div>
   </div>
@@ -883,9 +889,9 @@ const draw=()=>{
     if(view==='globe'){ctx.beginPath();path(graticule);ctx.strokeStyle=css('--rule');ctx.lineWidth=.5;ctx.stroke()}}
   if(land){if(!img){ctx.beginPath();path(land);ctx.fillStyle=css('--land');ctx.fill()}ctx.beginPath();path(borders);ctx.strokeStyle=img?'rgba(255,255,255,.55)':css('--edge');ctx.lineWidth=img?.8:.6;ctx.stroke()}
   if(devOn&&AP)drawApple();
-  if(sec==='proj'){teleShadeDraw();if(minesOn)projDots();drawTele();projDrawFl();drawEv();return}
-  teleShadeDraw();
-  if(!showMines()){drawTele();drawFl();drawEv();return}
+  if(sec==='proj'){teleShadeDraw();vShadeDraw();if(minesOn)projDots();drawTele();projDrawFl();drawGed();drawEv();return}
+  teleShadeDraw();vShadeDraw();
+  if(!showMines()){drawTele();drawFl();drawGed();drawEv();return}
   // selected country's outline: dissolved from the same simplified admin-1 units as the region lines, so they coincide
   if(selIso&&mode!=='world'){let f=null;if(cfile&&cfile.ol&&cfile.ol.length){if(!cfile.ol2)cfile.ol2=geoOf(decode(cfile.ol));f=cfile.ol2}
     else f=landF.find(f=>(f.id!==undefined?N2I[f.id]:N2I['name:'+f.properties.name])===selIso);
@@ -901,7 +907,7 @@ const draw=()=>{
     for(const o of circ){ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,7);ctx.globalAlpha=.78;ctx.fillStyle=colr(o.v);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle=card;ctx.lineWidth=.8;ctx.stroke()}
     if(hover&&hover.c){const o=circ.find(q=>q.c===hover.c);if(o){ctx.beginPath();ctx.arc(o.x,o.y,o.r+2,0,7);ctx.strokeStyle=css('--ink');ctx.lineWidth=2;ctx.stroke()}}
   }else{drawRegions();drawPolys()}
-  drawTele();drawFl();drawEv();
+  drawTele();drawFl();drawGed();drawEv();
 };
 
 /* ---------- line graph: mine area at each date ---------- */
@@ -1057,6 +1063,51 @@ const closeDrops=()=>{if(!$('ribbon').hidden)xToggle($('ribbonBtn'),$('ribbon'),
 // opening a dropdown or choosing an option pauses the timeline; play closes the dropdowns and carries on
 for(const id of ['ribbonBtn','cmdBtn','menuBtn'])$(id).addEventListener('click',()=>stopPlay());
 document.addEventListener('change',e=>{if(e.target.matches&&e.target.matches('select')&&e.target.id!=='speed')stopPlay()},true);
+/* ---------- Political Terror Scale and UCDP: country shading, country-level events, charts ---------- */
+const V={sh:'',ged:false,gOff:new Set()};
+const vAct=()=>sec==='cont'||sec==='proj';
+const VSH={A:['Political Terror Scale, Amnesty International reports',1],H:['Political Terror Scale, Human Rights Watch reports',2],S:['Political Terror Scale, US State Department reports',3],uc:['UCDP organized-violence deaths',0]};
+const GT=[['State-based conflict','#b71c1c'],['Non-state conflict','#ef6c00'],['One-sided violence (against civilians)','#4a148c']];
+const PTC=['#fff5d6','#fdd49e','#fc8d59','#d7301f','#7f0000'];
+const ptsVal=(iso,y,k)=>{const r=EV&&EV.PT&&EV.PT[iso];if(!r)return null;const o=r.find(a=>a[0]===y);return o&&o[k]!=null?o[k]:null};
+const ucVal=(iso,y)=>{const r=EV&&EV.UC&&EV.UC[iso];if(!r)return null;const o=r.find(a=>a[0]===y);return o?o[1]+o[2]+o[3]:null};
+const vShadeDraw=()=>{if(!vAct()||!V.sh||!EV||!EV.PT)return;const y=curY();
+  for(const f of landF){const iso=isoF(f);let c=null;
+    if(V.sh==='uc'){const v=ucVal(iso,y);if(v==null)continue;c=v<=0?'#f3efe9':d3.interpolateRgb('#fde0c5','#67000d')(Math.min(1,Math.log10(1+v)/5))}
+    else{const v=ptsVal(iso,y,VSH[V.sh][1]);if(v==null)continue;c=PTC[v-1]}
+    ctx.beginPath();path(f);ctx.fillStyle=c;ctx.globalAlpha=.85;ctx.fill();ctx.globalAlpha=1}
+  ctx.beginPath();path(borders);ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=.5;ctx.stroke()};
+let gedPts=[];
+const drawGed=()=>{gedPts=[];if(!vAct()||!V.ged||mode==='world'||!cfile||!cfile.ucdp)return;const U=cfile.ucdp,y=curY(),per=evMode==='year',k=Math.sqrt(zk);
+  for(const e of U.e){if(per?e[2]!==y:e[2]>y)continue;if(V.gOff.has(e[3]-1))continue;if(!visible(e[0],e[1]))continue;const q=P(e[0],e[1]);if(!q||q[0]<-5||q[0]>W+5||q[1]<-5||q[1]>H+5)continue;
+    const r=Math.min(14,1.6+Math.sqrt(e[4])*.7)*Math.min(1.6,Math.max(.8,k/3));gedPts.push([q[0],q[1],r,e]);
+    ctx.beginPath();ctx.arc(q[0],q[1],r,0,7);ctx.fillStyle=GT[e[3]-1][1];ctx.globalAlpha=e[2]===y?.7:.28;ctx.fill()}ctx.globalAlpha=1};
+const gedFind=(x,y)=>{let b=null,bd=1e9;for(let i=gedPts.length-1;i>=0;i--){const p=gedPts[i],d=Math.hypot(p[0]-x,p[1]-y);if(d<=p[2]+3&&d<bd){bd=d;b=p[3]}}return b};
+const PREC=['','exact location','within about 25 km','second-order administrative area','first-order administrative area (province or state)','linear feature or area','country only','international waters or airspace'];
+const gedTip=e=>{const U=cfile.ucdp,m=String(e[7]).padStart(4,'0');return `<b>${esc(U.d[e[5]])}</b><br><span style="color:${GT[e[3]-1][1]}">◆</span> ${GT[e[3]-1][0]}<br>${e[2]}-${m.slice(0,2)}-${m.slice(2)}${U.a[e[6]]?' · '+esc(U.a[e[6]]):''}<br>Deaths (best estimate): <b>${e[4]}</b><br><small>Location precision: ${PREC[e[8]]||e[8]} · UCDP Georeferenced Event Dataset 26.1</small>`};
+const vKey=L=>`<p class="sub">${L.map(l=>`<span style="color:${l.c}">━</span> ${esc(l.n)}`).join(' &nbsp; ')}</p>`;
+const vCharts=iso=>{if(!EV||!EV.PT||!iso)return '';const nm=esc(ctry[iso]?.n||iso);let h='';
+  const pr=EV.PT[iso];if(pr){const L=[['Amnesty International',1,'#c62828'],['Human Rights Watch',2,'#ef6c00'],['US State Department',3,'#1565c0']].map(([n,k,c])=>({n,c,pts:pr.filter(a=>a[k]!=null).map(a=>[a[0],a[k]])}));
+    h+=`<div><h3>Political Terror Scale, ${nm}</h3><p class="sub">1 = secure rule of law, political murders extremely rare · 5 = terror extends to the whole population</p>${supChart(L)}${vKey(L)}</div>`}
+  const ur=EV.UC[iso];if(ur){const L=GT.map(([n,c],i)=>({n,c,pts:ur.map(a=>[a[0],a[i+1]])}));
+    h+=`<div><h3>UCDP organized-violence deaths, ${nm}</h3><p class="sub">Best estimates per year, 1989 onward</p>${supChart(L)}${vKey(L)}</div>`}
+  return h?`<div class="vcharts">${h}</div><p class="sub">Sources: Gibney et al., Political Terror Scale 1976–2024 (2025 release); UCDP Organized Violence country-year dataset 26.1 and Georeferenced Event Dataset 26.1.</p>`:''};
+const vLegend=()=>{if(!vAct())return;const L=$('legendItems');let h='';
+  if(V.sh&&V.sh!=='uc')h+=`<span class="evlgd">${esc(VSH[V.sh][0])}:</span>`+PTC.map((c,i)=>`<span><i style="background:${c}"></i>${i+1}</span>`).join('');
+  if(V.sh==='uc')h+=`<span style="display:inline-flex;align-items:center;gap:6px">UCDP organized-violence deaths: 1<i style="width:110px;height:9px;border-radius:2px;background:linear-gradient(90deg,#fde0c5,#67000d)"></i>100,000+</span><span><i style="background:#f3efe9"></i>0</span>`;
+  if(V.ged)h+='<span class="evlgd">UCDP events (inside a country; size = deaths):</span>'+GT.map(([n,c])=>`<span><i style="background:${c};border-radius:50%"></i>${n}</span>`).join('');
+  if(h)L.insertAdjacentHTML('beforeend',h)};
+const vHTML=p=>`<div class="ctlLab">Country shading</div>${[['','None'],['A','Political Terror Scale (Amnesty)'],['H','Political Terror Scale (Human Rights Watch, 2013 on)'],['S','Political Terror Scale (US State Dept.)'],['uc','UCDP organized-violence deaths (1989 on)']].map(([v,l])=>`<label><input type="radio" name="${p}vsh" data-vsh="${v}"${V.sh===v?' checked':''}>${l}</label>`).join('')}
+  <div class="ctlLab">UCDP events</div><label><input type="checkbox" data-vged${V.ged?' checked':''}>Show events when a country is open (1989–2025)</label>${GT.map(([n,c],i)=>`<label style="padding-left:16px"><input type="checkbox" data-vgt="${i}"${V.gOff.has(i)?'':' checked'}><i style="background:${c};border-radius:50%"></i>${n}</label>`).join('')}`;
+const vNow=()=>{const n=(V.sh?1:0)+(V.ged?1:0);return n?n+' on':'off'};
+const vRender=()=>{for(const [p,id,nw] of [['c','vdDrop','vdNow'],['p','pjVDrop','pjVNow']]){if($(id))$(id).innerHTML=vHTML(p);if($(nw))$(nw).textContent=vNow()}};
+const vChanged=()=>{if(!EV)evLoad();vRender();schedule();legend();renderEv();if(sec==='proj')pjRender()};
+for(const id of ['vdDrop','pjVDrop'])$(id).addEventListener('change',e=>{e.stopPropagation();const d=e.target.dataset;
+  if(d.vsh!==undefined)V.sh=d.vsh;else if('vged' in d)V.ged=e.target.checked;else if(d.vgt!==undefined){const i=+d.vgt;if(e.target.checked)V.gOff.delete(i);else V.gOff.add(i)}else return;vChanged()});
+for(const [b,d] of [['vdBtn','vdDrop'],['pjVBtn','pjVDrop']])$(b).addEventListener('click',e=>{e.stopPropagation();stopPlay();const open=$(d).hidden;closeDrops();if(typeof pjClose==='function')pjClose();vRender();$(d).hidden=!open;$(b).setAttribute('aria-expanded',String(open))});
+document.addEventListener('click',e=>{if(!e.target.closest('#evCtl'))for(const [b,d] of [['vdBtn','vdDrop'],['pjVBtn','pjVDrop']])if(!$(d).hidden){$(d).hidden=true;$(b).setAttribute('aria-expanded','false')}});
+$('play').addEventListener('click',()=>{for(const d of ['vdDrop','pjVDrop'])$(d).hidden=true},true);
+
 /* ---------- Projects: an empty map built up from devices, commodities and layers ---------- */
 const PJINF=[['cab','Submarine cables',['Iron','Aluminium','Copper','Germanium','Silica'],'Steel armour wires, aluminium water barrier, copper or aluminium tube (cable cross-section, Univ. of Alaska Fairbanks physics course page); germanium-doped silica glass fibre core (USGS Fact Sheet 2015-3011)'],
   ['dc','Data centres',['Silver','Gold','Copper','Tin','Tantalum','Platinum Group Element','Aluminium','Arsenic','Fluorspar','Gallium','Germanium','Indium','Silica','Barite','Borates','Rare Earth Element'],'USGS, Key Minerals in Data Centers infographic (2025): server boards, heat sinks, semiconductors, magnets and storage. Palladium and platinum shown as Platinum Group Element, silicon as Silica, boron as Borates']];
@@ -1128,6 +1179,7 @@ const pjRender=()=>{if(sec!=='proj')return;const S=[...pjSet()].sort((a,b)=>a-b)
   const on=[minesOn&&'mines',PJ.trade&&'trade routes',PJ.cont&&'conflicts and human rights',PJ.tele&&'telecommunication'].filter(Boolean);h+=`<br><b>Layers on:</b> ${on.length?on.join(', '):'none'}</p>`;
   if(PJ.trade&&S.length){const fl=pjFlows(ty).sort((a,b)=>b.q-a.q).slice(0,15);
     h+=`<h3>Largest trade routes in the project, ${ty}${ty!==y?' (nearest year with trade data)':''}</h3><table class="fltab"><thead><tr><th>Commodity</th><th>Product</th><th>From → to</th><th>Tonnes</th><th>% of world</th></tr></thead><tbody>${fl.map(f=>`<tr><td><span style="color:${pjColor(f.c)}">●</span> ${esc(COM[f.c].n)}</td><td><span style="color:${FLC[f.k]}">■</span> ${esc(f.g)}</td><td>${esc(flName(f.a))} → ${esc(flName(f.b))}</td><td>${sig(f.q)}</td><td>${(100*f.sh).toFixed(1)}</td></tr>`).join('')||'<tr><td colspan="5">No routes with these settings</td></tr>'}</tbody></table>`}
+  if(mode!=='world'&&selIso)h+=vCharts(selIso);
   $('secIntro').innerHTML=h};
 
 
@@ -1300,7 +1352,7 @@ $('tlSDrop').addEventListener('change',e=>{if(e.target.name!=='tsh2')return;tele
 document.addEventListener('click',e=>{if(!e.target.closest('#evCtl'))for(const [b,d] of [['evTypeBtn','evTypeDrop'],['flPBtn','flPDrop'],['tlLBtn','tlLDrop'],['tlSBtn','tlSDrop']])if(!$(d).hidden){$(d).hidden=true;$(b).setAttribute('aria-expanded','false')}});
 
 /* ---------- legend & status ---------- */
-const legend=()=>{legend0();if(!minesOn){$('legendItems').innerHTML='';$('status').textContent=''}evLegend();if(devOn&&AP)appleLegend();teleLegend()};
+const legend=()=>{legend0();if(!minesOn){$('legendItems').innerHTML='';$('status').textContent=''}evLegend();if(devOn&&AP)appleLegend();teleLegend();vLegend()};
 const legend0=()=>{if(tab==='apple'){appleLegend();return}
   const L=$('legendItems'),pp=PERIODIC.has(layer);let sw='';
   if(polyMode()){
@@ -1503,6 +1555,7 @@ const polyTip=o=>{
   <tr><td>All periods: disturbance / reclamation</td><td>${fmt(sd,3)} / ${fmt(sr,3)} km²</td></tr>
   <tr><td>Trends NDVI · bare · night light</td><td>${TR[t[0]]} · ${TR[t[1]]} · ${TR[t[2]]}</td></tr></table>`};
 const hoverAt=e=>{if(tab==='apple'){appleHover(e);return}lastPt={clientX:e.clientX,clientY:e.clientY};
+  if(gedPts.length){const o=gedFind(e.clientX,e.clientY);if(o){showTip(e,gedTip(o));cv.style.cursor='default';return}}
   if(evOn&&EV){const o=evFind(e.clientX,e.clientY);if(o){showTip(e,evTip(o));cv.style.cursor='pointer';if(hover||hoverReg){hover=null;hoverReg=null;schedule()}return}}
   if(flHit.length){const o=flFind(e.clientX,e.clientY);if(o){showTip(e,flTip(o));cv.style.cursor='default';return}}
   if(teleAct()&&TL){const o=teleFind(e.clientX,e.clientY);if(o){showTip(e,teleTip(o));cv.style.cursor='pointer';return}
@@ -1669,6 +1722,7 @@ const renderEv=()=>{const box=$('evBox');if(!box)return;if(!evOn){box.hidden=tru
    <div class="evstrip">${evStrip(sc)}</div>${gw}
    ${evSel?evDetail(evSel):''}
    <div class="evlist">${list.slice(0,evMore).map(evRow).join('')}${list.length>evMore?`<button class="evmore" data-evmore>Show ${Math.min(50,list.length-evMore)} more of ${list.length-evMore}</button>`:''}</div>
+   ${mode!=='world'&&selIso?vCharts(selIso):''}
    <div data-ik="ev">${infoHTML('ev',EV.ejd?`EJAtlas start dates were loaded for ${EV.ejd[0]} of ${EV.ejd[1]} mining cases; the rest appear only at the last map step.`:'')}</div>`;
   infRestore($('evBody'))};
 $('evBody').addEventListener('click',e=>{const c=e.target.closest('[data-evt]');if(c){const i=+c.dataset.evt;if(evOff.has(i))evOff.delete(i);else evOff.add(i);evChanged();return}
