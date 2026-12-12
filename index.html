@@ -393,14 +393,14 @@ body{overflow:auto!important;overflow-x:hidden!important}
 @media(max-width:820px){
 #topbar{grid-template-columns:1fr!important;row-gap:0!important;padding:4px 8px 0!important}
 #topbar .brand{grid-row:1;font-size:17px!important;padding:4px 0 2px!important;text-align:center}
-#tbLeft,#tbRight{justify-self:stretch!important;flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;gap:6px!important;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#tbLeft,#tbRight{justify-self:stretch!important;flex-wrap:wrap!important;justify-content:center!important;overflow:visible;gap:6px!important;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #tbLeft::-webkit-scrollbar,#tbRight::-webkit-scrollbar,#topbar #evCtl::-webkit-scrollbar{display:none}
 #tbLeft>*,#tbRight>*{flex:none}
 #tbLeft .xhead .xt,#tbRight .xhead .xt{font-size:14px!important}
 #tbLeft .xhead,#tbRight .xhead,#tbRight #projBtn{height:34px!important;padding:0 8px!important}
 #viewToggle button{font-size:13px!important;padding:4px 6px!important}
-#topbar #evCtl{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;padding:4px 8px!important;gap:4px 12px!important;scrollbar-width:none}
-#topbar #evCtl>*,#topbar #evCtl>div:not([hidden]):not([id$=Drop]){flex:none;flex-wrap:nowrap!important}
+#topbar #evCtl{flex-wrap:wrap!important;justify-content:center!important;overflow:visible;padding:4px 8px!important;gap:4px 12px!important;scrollbar-width:none}
+#topbar #evCtl>*,#topbar #evCtl>div:not([hidden]):not([id$=Drop]){flex:0 1 auto;max-width:100%;flex-wrap:wrap!important;justify-content:center;row-gap:6px}
 #stage #secTabs{max-width:calc(100% - 16px);overflow-x:auto;gap:12px!important;padding:4px 10px!important;scrollbar-width:none}
 #stage #secTabs button{font-size:13px!important;white-space:nowrap}
 }
